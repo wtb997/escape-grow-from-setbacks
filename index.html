@@ -1,0 +1,3648 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<title>在挫折中成長：勇氣展覽館密室</title>
+<style>
+  :root {
+    --bg-outer: #231810;
+    --panel-bg: rgba(44, 30, 19, 0.88);
+    --panel-cream: #fbf5e6;
+    --panel-cream-2: #f2e6c9;
+    --gold: #d9a74a;
+    --gold-bright: #f6cf73;
+    --gold-dark: #8c621f;
+    --ink: #2f2014;
+    --ink-soft: #634934;
+    --accent-a: #2f8a6e;
+    --accent-b: #c84b3e;
+    --accent-c: #c98624;
+    --ok: #2e8b57;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    height: 100dvh;
+    overflow: hidden;
+    background: radial-gradient(circle at 50% 45%, #3d2a1b 0%, #20150d 72%, #140d08 100%);
+    font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", "Heiti TC", sans-serif;
+    color: var(--ink);
+    touch-action: none;
+  }
+
+  #app {
+    position: relative;
+    width: 100vw;
+    height: 100dvh;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  #gameCanvas {
+    display: block;
+    border-radius: 14px;
+    box-shadow: 0 18px 60px rgba(0, 0, 0, 0.65), 0 0 0 2px rgba(217, 167, 74, 0.35);
+    background: #3a2719;
+    cursor: default;
+  }
+
+  /* ===== Top HUD ===== */
+  .hud-top {
+    position: fixed;
+    top: max(10px, env(safe-area-inset-top));
+    left: max(12px, env(safe-area-inset-left));
+    right: max(12px, env(safe-area-inset-right));
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+    pointer-events: none;
+    z-index: 20;
+  }
+
+  .hud-card {
+    pointer-events: auto;
+    background: linear-gradient(180deg, rgba(50, 34, 21, 0.9), rgba(35, 23, 14, 0.9));
+    border: 1.5px solid rgba(217, 167, 74, 0.65);
+    border-radius: 14px;
+    padding: 8px 14px;
+    color: #fbf3de;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 235, 180, 0.18);
+    backdrop-filter: blur(6px);
+  }
+
+  .title-badge {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .title-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #f3cf7a, #b88028);
+    color: #2c1d10;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.55);
+    flex-shrink: 0;
+  }
+
+  .title-text h1 {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    color: #fce8b2;
+    line-height: 1.2;
+  }
+
+  .title-text .sub {
+    font-size: 11px;
+    color: rgba(251, 243, 222, 0.78);
+    margin-top: 2px;
+  }
+
+  .hud-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-left: 6px;
+  }
+
+  .icon-btn {
+    border: 1px solid rgba(217, 167, 74, 0.5);
+    background: rgba(255, 240, 200, 0.1);
+    color: #fce8b2;
+    border-radius: 10px;
+    width: 32px;
+    height: 32px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-size: 15px;
+    transition: transform 0.15s ease, background 0.15s ease, opacity 0.15s ease;
+  }
+
+  .icon-btn:hover {
+    background: rgba(217, 167, 74, 0.28);
+    transform: translateY(-1px);
+  }
+
+  .icon-btn.off {
+    opacity: 0.48;
+  }
+
+  .icon-btn:active {
+    transform: scale(0.94);
+  }
+
+  .progress-card {
+    text-align: right;
+    min-width: 235px;
+  }
+
+  .progress-main {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    font-size: 15px;
+    font-weight: 800;
+    color: #ffe299;
+    letter-spacing: 0.03em;
+  }
+
+  .progress-main.pulse {
+    animation: hudPop 0.48s cubic-bezier(0.22, 1.35, 0.36, 1);
+  }
+
+  @keyframes hudPop {
+    0% { transform: scale(1); }
+    40% { transform: scale(1.16); color: #fff4c9; }
+    100% { transform: scale(1); }
+  }
+
+  .puzzle-slots {
+    display: flex;
+    justify-content: flex-end;
+    gap: 4px;
+    margin: 5px 0 4px;
+  }
+
+  .p-slot {
+    width: 15px;
+    height: 11px;
+    border-radius: 3px;
+    border: 1px solid rgba(217, 167, 74, 0.45);
+    background: rgba(255, 240, 200, 0.08);
+    transition: all 0.3s ease;
+  }
+
+  .p-slot.filled-A { background: linear-gradient(135deg, #52c49c, #2f8a6e); border-color: #9ff0d2; box-shadow: 0 0 6px rgba(82, 196, 156, 0.7); }
+  .p-slot.filled-B { background: linear-gradient(135deg, #f07b6d, #c84b3e); border-color: #ffc2ba; box-shadow: 0 0 6px rgba(240, 123, 109, 0.7); }
+  .p-slot.filled-C { background: linear-gradient(135deg, #f7ca62, #c98624); border-color: #ffebb0; box-shadow: 0 0 6px rgba(247, 202, 98, 0.7); }
+
+  .branch-stats {
+    font-size: 12px;
+    font-weight: 700;
+    color: rgba(251, 243, 222, 0.88);
+    letter-spacing: 0.04em;
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+
+  .branch-stats .tag-a { color: #7ae2bc; }
+  .branch-stats .tag-b { color: #ff9c91; }
+  .branch-stats .tag-c { color: #ffd477; }
+
+  .realm-stats {
+    margin-top: 4px;
+    padding-top: 4px;
+    border-top: 1px solid rgba(217, 167, 74, 0.28);
+    font-size: 11.5px;
+    font-weight: 700;
+    color: #9ff0e2;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 6px;
+  }
+  .r-dots { display: inline-flex; gap: 3px; align-items: center; }
+  .r-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    border: 1px solid rgba(159, 240, 226, 0.55);
+    background: rgba(159, 240, 226, 0.12);
+    transition: all 0.25s ease;
+  }
+  .r-dot.done {
+    background: #5ee09b;
+    border-color: #d8ffe9;
+    box-shadow: 0 0 6px rgba(94, 224, 155, 0.7);
+  }
+
+  /* ===== Eye-safe Fireworks Canvas (Victory Glory Time) ===== */
+  #fireworksCanvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 49;
+  }
+  #certOverlay {
+    z-index: 52;
+    background: rgba(18, 12, 16, 0.62);
+  }
+  .cert-card {
+    background: linear-gradient(180deg, rgba(253, 248, 236, 0.96) 0%, rgba(244, 232, 205, 0.96) 100%);
+  }
+
+  /* ===== Bottom Inventory Bar ===== */
+  .inventory-bar {
+    position: fixed;
+    left: 50%;
+    transform: translateX(-50%);
+    bottom: max(10px, env(safe-area-inset-bottom));
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 14px;
+    background: linear-gradient(180deg, rgba(48, 32, 19, 0.92), rgba(31, 20, 12, 0.94));
+    border: 1.5px solid rgba(217, 167, 74, 0.65);
+    border-radius: 16px;
+    box-shadow: 0 8px 26px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 232, 175, 0.18);
+    z-index: 22;
+    max-width: min(56vw, 540px);
+    backdrop-filter: blur(6px);
+  }
+
+  .inv-label {
+    font-size: 12px;
+    font-weight: 800;
+    color: #f6cf73;
+    white-space: nowrap;
+    padding-right: 6px;
+    border-right: 1px solid rgba(217, 167, 74, 0.35);
+    letter-spacing: 0.05em;
+  }
+
+  .inv-slots {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .inv-slot {
+    width: 48px;
+    height: 48px;
+    border-radius: 11px;
+    border: 1.5px dashed rgba(217, 167, 74, 0.42);
+    background: rgba(255, 240, 200, 0.06);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: rgba(251, 243, 222, 0.32);
+    font-size: 11px;
+    position: relative;
+    transition: transform 0.18s ease, box-shadow 0.25s ease, border-color 0.25s ease, background 0.25s ease;
+    padding: 2px;
+  }
+
+  .inv-slot.owned {
+    border-style: solid;
+    border-color: #f6cf73;
+    background: linear-gradient(145deg, rgba(246, 207, 115, 0.28), rgba(140, 98, 31, 0.32));
+    color: #fff6dc;
+    cursor: pointer;
+    box-shadow: 0 0 12px rgba(246, 207, 115, 0.25);
+  }
+
+  .inv-slot.owned:hover {
+    transform: translateY(-2px) scale(1.05);
+    box-shadow: 0 0 16px rgba(246, 207, 115, 0.5);
+  }
+
+  .inv-slot.owned.new-item {
+    animation: itemGain 0.8s ease;
+  }
+
+  @keyframes itemGain {
+    0% { transform: scale(0.4) rotate(-12deg); opacity: 0.4; }
+    50% { transform: scale(1.22) rotate(6deg); box-shadow: 0 0 26px rgba(255, 220, 120, 0.9); }
+    100% { transform: scale(1) rotate(0deg); }
+  }
+
+  .inv-slot .emoji { font-size: 20px; line-height: 1; }
+  .inv-slot .name-mini {
+    font-size: 9px;
+    margin-top: 2px;
+    white-space: nowrap;
+    max-width: 44px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .inv-tooltip {
+    position: fixed;
+    left: 50%;
+    bottom: calc(max(10px, env(safe-area-inset-bottom)) + 74px);
+    transform: translateX(-50%) translateY(8px);
+    background: rgba(34, 22, 13, 0.95);
+    border: 1.5px solid #f6cf73;
+    color: #fff4d8;
+    padding: 8px 16px;
+    border-radius: 12px;
+    font-size: 13px;
+    font-weight: 600;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.22s ease, transform 0.22s ease;
+    z-index: 30;
+    max-width: 82vw;
+    text-align: center;
+  }
+
+  .inv-tooltip.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* ===== Virtual 8-Direction Joystick ===== */
+  .joystick-wrap {
+    position: fixed;
+    left: max(18px, env(safe-area-inset-left));
+    bottom: max(18px, env(safe-area-inset-bottom));
+    width: 118px;
+    height: 118px;
+    z-index: 25;
+    touch-action: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .joy-base {
+    position: relative;
+    width: 112px;
+    height: 112px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(255, 240, 200, 0.14) 0%, rgba(44, 30, 19, 0.42) 72%, rgba(30, 19, 11, 0.56) 100%);
+    border: 2px solid rgba(246, 207, 115, 0.42);
+    box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.35), 0 4px 14px rgba(0, 0, 0, 0.35);
+    backdrop-filter: blur(3px);
+  }
+
+  .joy-arrow {
+    position: absolute;
+    color: rgba(255, 232, 175, 0.45);
+    font-size: 11px;
+    line-height: 1;
+    pointer-events: none;
+  }
+  .joy-arrow.n { top: 6px; left: 50%; transform: translateX(-50%); }
+  .joy-arrow.s { bottom: 6px; left: 50%; transform: translateX(-50%); }
+  .joy-arrow.w { left: 7px; top: 50%; transform: translateY(-50%); }
+  .joy-arrow.e { right: 7px; top: 50%; transform: translateY(-50%); }
+
+  .joy-knob {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 48px;
+    height: 48px;
+    margin: -24px 0 0 -24px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 32%, rgba(255, 235, 175, 0.85), rgba(204, 152, 58, 0.72));
+    border: 2px solid rgba(255, 245, 214, 0.85);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+    pointer-events: none;
+    transition: transform 0.06s linear;
+  }
+
+  /* ===== Interact Floating Button ===== */
+  #interactBtn {
+    position: fixed;
+    left: 50%;
+    bottom: calc(max(10px, env(safe-area-inset-bottom)) + 76px);
+    transform: translateX(-50%) scale(0.92);
+    background: linear-gradient(135deg, #f8d87d, #d3962e);
+    color: #2b1a0c;
+    border: 2px solid #fff2c4;
+    border-radius: 999px;
+    padding: 9px 22px;
+    font-size: 14px;
+    font-weight: 800;
+    letter-spacing: 0.03em;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45), 0 0 18px rgba(248, 216, 125, 0.55);
+    cursor: pointer;
+    z-index: 26;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.18s ease, transform 0.18s ease;
+    white-space: nowrap;
+  }
+
+  #interactBtn.portal-mode {
+    background: linear-gradient(135deg, #98e8d8, #2f8a7e);
+    color: #0f2c27;
+    border-color: #d9fff6;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45), 0 0 22px rgba(120, 232, 210, 0.65);
+  }
+
+  #interactBtn.show {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translateX(-50%) scale(1);
+    animation: btnBob 1.6s ease-in-out infinite;
+  }
+
+  @keyframes btnBob {
+    0%, 100% { transform: translateX(-50%) translateY(0); }
+    50% { transform: translateX(-50%) translateY(-4px); }
+  }
+
+  /* ===== Copyright Fixed Bottom-Right ===== */
+  .copyright-note {
+    position: fixed;
+    right: max(12px, env(safe-area-inset-right));
+    bottom: max(10px, env(safe-area-inset-bottom));
+    text-align: right;
+    font-size: 11px;
+    line-height: 1.4;
+    color: rgba(251, 240, 210, 0.72);
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.7);
+    z-index: 22;
+    pointer-events: none;
+    letter-spacing: 0.02em;
+  }
+
+  /* ===== Toast Banner ===== */
+  #toast {
+    position: fixed;
+    top: max(78px, calc(env(safe-area-inset-top) + 68px));
+    left: 50%;
+    transform: translateX(-50%) translateY(-10px);
+    background: linear-gradient(180deg, #fff6dd, #f1dfae);
+    color: #3a2410;
+    border: 2px solid #d49a35;
+    border-radius: 14px;
+    padding: 9px 20px;
+    font-size: 14px;
+    font-weight: 800;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.4);
+    z-index: 70;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s ease, transform 0.25s ease;
+    text-align: center;
+    max-width: 86vw;
+  }
+
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* ===== Overlays & Modals ===== */
+  .overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(18, 11, 6, 0.74);
+    backdrop-filter: blur(5px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 14px;
+    z-index: 50;
+  }
+
+  .overlay.hidden { display: none; }
+
+  .modal-card {
+    width: min(650px, 94vw);
+    max-height: 92dvh;
+    overflow-y: auto;
+    background: linear-gradient(180deg, #fdf8ec 0%, #f4e8cd 100%);
+    border: 3px solid #c9973b;
+    border-radius: 20px;
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65), inset 0 0 0 2px rgba(255, 250, 232, 0.9);
+    padding: 20px 22px;
+    color: var(--ink);
+    position: relative;
+  }
+
+  .start-card { text-align: center; max-width: 580px; padding: 26px 26px 22px; }
+  .start-emblem { font-size: 44px; margin-bottom: 6px; }
+  .start-card h2 { margin: 0 0 4px; font-size: 25px; color: #5c3a16; letter-spacing: 0.05em; }
+  .start-card .subtitle { font-size: 14px; font-weight: 700; color: #9e6b21; margin-bottom: 12px; }
+
+  .start-desc {
+    font-size: 13.5px;
+    line-height: 1.7;
+    color: #4d3622;
+    background: rgba(255, 255, 255, 0.58);
+    border: 1px solid rgba(201, 151, 59, 0.35);
+    border-radius: 14px;
+    padding: 12px 15px;
+    margin-bottom: 14px;
+    text-align: left;
+  }
+
+  .controls-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-bottom: 16px;
+    font-size: 12px;
+  }
+
+  .ctrl-pill {
+    background: #efe0bd;
+    border: 1px solid rgba(160, 115, 42, 0.35);
+    border-radius: 10px;
+    padding: 8px 6px;
+    color: #4f341b;
+    font-weight: 700;
+  }
+
+  .primary-btn {
+    border: none;
+    background: linear-gradient(180deg, #f3c865 0%, #c98c24 100%);
+    color: #2c1908;
+    font-size: 16px;
+    font-weight: 900;
+    letter-spacing: 0.05em;
+    padding: 11px 28px;
+    border-radius: 999px;
+    cursor: pointer;
+    box-shadow: 0 6px 18px rgba(140, 92, 20, 0.45), inset 0 1px 1px rgba(255, 248, 220, 0.7);
+    transition: transform 0.15s ease, filter 0.15s ease, opacity 0.15s ease;
+  }
+
+  .primary-btn:hover:not(:disabled) { filter: brightness(1.06); transform: translateY(-1px); }
+  .primary-btn:active:not(:disabled) { transform: scale(0.96); }
+  .primary-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  .secondary-btn {
+    border: 1.5px solid #b88a3c;
+    background: rgba(255, 248, 230, 0.9);
+    color: #5b3b18;
+    font-size: 14px;
+    font-weight: 800;
+    padding: 9px 18px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: background 0.15s ease, transform 0.15s ease;
+  }
+  .secondary-btn:hover { background: #fff5d9; }
+
+  .action-btn-red {
+    border: none;
+    background: linear-gradient(180deg, #ef6c5b 0%, #b93326 100%);
+    color: #fff8f0;
+    font-size: 16px;
+    font-weight: 900;
+    padding: 11px 28px;
+    border-radius: 999px;
+    cursor: pointer;
+    box-shadow: 0 6px 18px rgba(160, 38, 26, 0.45);
+    transition: transform 0.1s ease, filter 0.12s ease;
+  }
+  .action-btn-red:hover { filter: brightness(1.08); }
+  .action-btn-red:active { transform: scale(0.94); }
+
+  /* ===== Question Modal ===== */
+  .q-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 8px;
+  }
+
+  .q-badges { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+
+  .badge {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 0.03em;
+  }
+
+  .badge-A { background: #d6f0e6; color: #1d644d; border: 1px solid #6ab89d; }
+  .badge-B { background: #fadbd7; color: #8c2a1f; border: 1px solid #d98277; }
+  .badge-C { background: #faeac8; color: #80520d; border: 1px solid #d9a74a; }
+  .badge-level { background: #efe3c7; color: #5b4024; border: 1px solid #cbb082; }
+
+  .q-close {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    border: 1.5px solid #c9973b;
+    background: #fff7e3;
+    color: #5d3e1c;
+    font-size: 16px;
+    font-weight: 800;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  .q-title { margin: 2px 0 8px; font-size: 20px; font-weight: 900; color: #462b12; }
+
+  .q-text {
+    font-size: 15.5px;
+    line-height: 1.65;
+    color: #2f2014;
+    background: rgba(255, 255, 255, 0.72);
+    border-left: 4px solid #c9973b;
+    border-radius: 8px;
+    padding: 11px 14px;
+    margin: 0 0 11px;
+    font-weight: 600;
+  }
+
+  .bonus-row { margin-bottom: 10px; }
+
+  .bonus-btn {
+    border: 2px solid #b8801f;
+    background: linear-gradient(135deg, #ffe58e 0%, #f0b93e 100%);
+    color: #3d2407;
+    font-size: 13.5px;
+    font-weight: 800;
+    padding: 7px 15px;
+    border-radius: 12px;
+    cursor: pointer;
+    box-shadow: 0 4px 14px rgba(208, 152, 42, 0.35);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .bonus-btn:disabled { opacity: 0.65; cursor: default; }
+
+  .bonus-box {
+    margin-top: 7px;
+    background: #fff4d1;
+    border: 1.5px solid #d9a030;
+    border-radius: 10px;
+    padding: 8px 12px;
+    font-size: 13px;
+    line-height: 1.55;
+    color: #5a380c;
+    font-weight: 700;
+    display: none;
+  }
+  .bonus-box.show { display: block; animation: fadeInUp 0.25s ease; }
+
+  @keyframes fadeInUp {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .options-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
+
+  .opt-btn {
+    width: 100%;
+    text-align: left;
+    border: 2px solid #d2b482;
+    background: #fffcf4;
+    color: #2f2014;
+    border-radius: 12px;
+    padding: 10px 13px;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    line-height: 1.42;
+    transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
+  }
+
+  .opt-btn:hover:not(:disabled) { border-color: #c78b28; background: #fff6de; transform: translateX(3px); }
+
+  .opt-letter {
+    flex-shrink: 0;
+    width: 24px;
+    height: 24px;
+    border-radius: 7px;
+    background: #ebd8b0;
+    color: #593a17;
+    font-size: 13px;
+    font-weight: 900;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-top: 1px;
+  }
+
+  .opt-btn.eliminated {
+    opacity: 0.45;
+    text-decoration: line-through;
+    background: #e9e4da;
+    border-color: #bfb8ab;
+    color: #6d665c;
+    cursor: not-allowed;
+  }
+  .opt-btn.eliminated .opt-letter { background: #cfc8bc; color: #6d665c; }
+
+  .opt-btn.wrong {
+    border-color: #c84b3e;
+    background: #fdeae7;
+    animation: shake 0.35s ease;
+  }
+
+  .opt-btn.correct {
+    border-color: #2e8b57;
+    background: #e2f5ea;
+    color: #174c2f;
+  }
+
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-6px); }
+    75% { transform: translateX(6px); }
+  }
+
+  .feedback-box {
+    display: none;
+    border-radius: 12px;
+    padding: 11px 14px;
+    font-size: 13.5px;
+    line-height: 1.6;
+    font-weight: 700;
+  }
+  .feedback-box.show { display: block; animation: fadeInUp 0.25s ease; }
+  .feedback-box.warn { background: #fff0e4; border: 1.5px solid #d98254; color: #7a3816; }
+  .feedback-box.success { background: #e3f5ea; border: 1.5px solid #3c9c66; color: #185131; }
+
+  .passage-box {
+    display: none;
+    margin-top: 9px;
+    background: #f9f0d8;
+    border: 1.5px dashed #b98b3a;
+    border-radius: 12px;
+    padding: 10px 14px;
+    font-size: 13.5px;
+    line-height: 1.7;
+    color: #3f2b16;
+  }
+  .passage-box.show { display: block; animation: fadeInUp 0.28s ease; }
+  .passage-box .p-title {
+    font-weight: 900;
+    color: #8c5a14;
+    margin-bottom: 4px;
+    font-size: 13px;
+  }
+
+  /* ===== Otherworld Portal Modal ===== */
+  .realm-card {
+    width: min(860px, 95vw);
+    max-height: 92dvh;
+    padding: 16px 20px;
+    text-align: center;
+  }
+
+  .realm-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 8px;
+  }
+
+  .realm-header h2 {
+    margin: 0;
+    font-size: 20px;
+    color: #4f3114;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .realm-pill {
+    background: #efe0bd;
+    border: 1.5px solid #c9973b;
+    color: #5b3a16;
+    font-size: 13px;
+    font-weight: 800;
+    padding: 4px 12px;
+    border-radius: 999px;
+  }
+
+  #realmCanvas {
+    width: 100%;
+    max-width: 780px;
+    height: auto;
+    border-radius: 14px;
+    border: 2.5px solid #b98b3a;
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.28);
+    background: #2b1d12;
+    display: block;
+    margin: 0 auto 10px;
+    touch-action: none;
+  }
+
+  .realm-story {
+    background: rgba(255, 255, 255, 0.72);
+    border: 1.5px solid rgba(201, 151, 59, 0.45);
+    border-radius: 12px;
+    padding: 10px 14px;
+    font-size: 14.5px;
+    line-height: 1.65;
+    color: #362211;
+    font-weight: 700;
+    margin-bottom: 11px;
+    min-height: 46px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .realm-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+  }
+
+  .plant-btns {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  .plant-btn {
+    border: 2px solid #4c9a6e;
+    background: #e9f7ef;
+    color: #1c5436;
+    font-size: 14px;
+    font-weight: 800;
+    padding: 8px 16px;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: transform 0.14s ease, background 0.14s ease;
+  }
+  .plant-btn:hover { background: #d6f1e2; transform: translateY(-1px); }
+  .plant-btn.done { border-color: #2e8b57; background: #2e8b57; color: #fff; }
+
+  /* ===== Certificate Modal ===== */
+  .cert-card { width: min(820px, 95vw); max-height: 92dvh; padding: 18px 20px; text-align: center; }
+  .cert-card h2 { margin: 0 0 4px; font-size: 22px; color: #5b3812; }
+  .cert-sub { font-size: 13px; color: #73502b; margin-bottom: 10px; }
+  .cert-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; margin-bottom: 12px; }
+  .name-input {
+    border: 2px solid #c9973b;
+    background: #fffdf6;
+    color: #2f2014;
+    font-size: 15px;
+    font-weight: 700;
+    padding: 8px 14px;
+    border-radius: 10px;
+    width: 210px;
+    text-align: center;
+    outline: none;
+    user-select: text;
+    -webkit-user-select: text;
+  }
+  .cert-preview-wrap { width: 100%; display: flex; justify-content: center; margin-bottom: 12px; }
+  #certCanvas { width: 100%; max-width: 720px; height: auto; border-radius: 10px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3); background: #fbf5e6; }
+  .cert-btn-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+
+  @media (max-width: 900px) {
+    .title-text h1 { font-size: 13px; }
+    .title-text .sub { display: none; }
+    .progress-card { min-width: 190px; padding: 6px 10px; }
+    .progress-main { font-size: 13px; }
+    .branch-stats { font-size: 11px; }
+    .p-slot { width: 12px; height: 9px; }
+    .inventory-bar { padding: 6px 10px; gap: 6px; max-width: 60vw; }
+    .inv-label { font-size: 11px; padding-right: 4px; }
+    .inv-slot { width: 42px; height: 42px; }
+    .joystick-wrap { width: 104px; height: 104px; left: 10px; bottom: 10px; }
+    .joy-base { width: 98px; height: 98px; }
+    .joy-knob { width: 42px; height: 42px; margin: -21px 0 0 -21px; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <canvas id="gameCanvas" width="1280" height="720"></canvas>
+
+  <!-- Top HUD -->
+  <div class="hud-top">
+    <div class="hud-card title-badge">
+      <div class="title-icon">🏛️</div>
+      <div class="title-text">
+        <h1>時光勇氣展覽館</h1>
+        <div class="sub">《在挫折中成長》閱讀密室逃脫</div>
+      </div>
+      <div class="hud-actions">
+        <button id="bgmBtn" class="icon-btn" title="背景音樂開關" aria-label="背景音樂開關">🎵</button>
+        <button id="muteBtn" class="icon-btn" title="全部音效開關" aria-label="全部音效開關">🔊</button>
+        <button id="resetBtn" class="icon-btn" title="重新洗牌開始" aria-label="重新洗牌開始">↻</button>
+      </div>
+    </div>
+
+    <div class="hud-card progress-card">
+      <div class="progress-main" id="progressMain">
+        <span>🧩 拼圖進度：0 / 10</span>
+      </div>
+      <div class="puzzle-slots" id="puzzleSlots"></div>
+      <div class="branch-stats" id="branchStats">
+        <span class="tag-a">A:0/3</span>
+        <span>|</span>
+        <span class="tag-b">B:0/3</span>
+        <span>|</span>
+        <span class="tag-c">C:0/4</span>
+      </div>
+      <div class="realm-stats" id="realmStats">
+        <span>🌀 體驗進度：0 / 4</span>
+        <span class="r-dots" id="realmDots"></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Interact floating button -->
+  <button id="interactBtn">✨ 查看展品線索</button>
+
+  <!-- Inventory Tooltip -->
+  <div id="invTooltip" class="inv-tooltip"></div>
+
+  <!-- Bottom Inventory Bar -->
+  <div class="inventory-bar" aria-label="道具背包欄">
+    <div class="inv-label">🎒 道具背包</div>
+    <div class="inv-slots" id="invSlots"></div>
+  </div>
+
+  <!-- Virtual 8-direction Joystick -->
+  <div class="joystick-wrap" id="joystickWrap" aria-label="虛擬八方向搖桿">
+    <div class="joy-base" id="joyBase">
+      <span class="joy-arrow n">▲</span>
+      <span class="joy-arrow s">▼</span>
+      <span class="joy-arrow w">◀</span>
+      <span class="joy-arrow e">▶</span>
+      <div class="joy-knob" id="joyKnob"></div>
+    </div>
+  </div>
+
+  <!-- Fixed Copyright -->
+  <div class="copyright-note">
+    創作者:黃朝盈老師<br />
+    版本v2.2
+  </div>
+
+  <!-- Toast Banner -->
+  <div id="toast"></div>
+
+  <!-- Start Modal -->
+  <div class="overlay" id="startOverlay">
+    <div class="modal-card start-card">
+      <div class="start-emblem">🏮</div>
+      <h2>在挫折中成長：勇氣展覽館密室</h2>
+      <div class="subtitle">國語課文閱讀解謎互動體驗（含四大異世界探索）</div>
+      <div class="start-desc">
+        歡迎來到溫暖明亮的<strong>時光勇氣展覽館</strong>！館內散落著 <strong>10 件發光的勇氣展品</strong>，每次開局都會隨機洗牌。<br />
+        更特別的是，角落的<strong>四大展區</strong>都能<strong>「進入異世界」</strong>親身體驗：<br />
+        ♟️ <strong>象棋區</strong>觀戰對弈・🥊 <strong>拳擊區</strong>移動準心出拳・🌵 <strong>溫室區</strong>觀察三種植物・⚒️ <strong>鍛造區</strong>親手打鐵綻放火花！<br />
+        集滿 <strong>A(3)、B(3)、C(4)</strong> 共 10 塊拼圖，<strong>並完成四大異世界體驗</strong>，就能進入煙火綻放的<strong>榮耀時光</strong>、下載專屬榮譽獎狀！
+      </div>
+      <div class="controls-grid">
+        <div class="ctrl-pill">⌨️ 方向鍵 / WASD<br />八方向移動 & 準心</div>
+        <div class="ctrl-pill">🌀 靠近四大角落<br />進入異世界體驗</div>
+        <div class="ctrl-pill">🎵 悠揚背景音樂<br />可隨時開關</div>
+      </div>
+      <button id="startBtn" class="primary-btn">進入展覽館開始探索</button>
+    </div>
+  </div>
+
+  <!-- Question Modal -->
+  <div class="overlay hidden" id="questionOverlay">
+    <div class="modal-card" id="questionCard">
+      <div class="q-header">
+        <div class="q-badges">
+          <span class="badge" id="qBranchBadge">支線 A</span>
+          <span class="badge badge-level" id="qLevelBadge">課前情境</span>
+        </div>
+        <button class="q-close" id="qCloseBtn" aria-label="關閉">✕</button>
+      </div>
+      <div class="q-title" id="qTitle">展品名稱</div>
+      <p class="q-text" id="qText"></p>
+
+      <div class="bonus-row" id="bonusRow">
+        <button class="bonus-btn" id="bonusBtn"></button>
+        <div class="bonus-box" id="bonusBox"></div>
+      </div>
+
+      <div class="options-list" id="optionsList"></div>
+
+      <div class="feedback-box" id="feedbackBox"></div>
+      <div class="passage-box" id="passageBox">
+        <div class="p-title">📖 課文段落回顧（請再讀一次，找找線索喔！）</div>
+        <div id="passageText"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Otherworld Portal Modal -->
+  <div class="overlay hidden" id="realmOverlay">
+    <div class="modal-card realm-card">
+      <div class="realm-header">
+        <h2 id="realmTitle">🌀 異世界</h2>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <span class="realm-pill" id="realmProgress">進度 0/0</span>
+          <button class="q-close" id="realmCloseBtn" aria-label="離開異世界">✕</button>
+        </div>
+      </div>
+      <canvas id="realmCanvas" width="780" height="400"></canvas>
+      <div class="plant-btns" id="plantBtns" style="display:none;"></div>
+      <div class="realm-story" id="realmStory"></div>
+      <div class="realm-controls" id="realmControls"></div>
+    </div>
+  </div>
+
+  <!-- Eye-safe Fireworks Layer (only active during 榮耀時光) -->
+  <canvas id="fireworksCanvas"></canvas>
+
+  <!-- Certificate Modal -->
+  <div class="overlay hidden" id="certOverlay">
+    <div class="modal-card cert-card">
+      <h2>🎉 榮耀時光！完成 10 題解謎與 4 大異世界體驗！</h2>
+      <div class="cert-sub">輸入姓名，立即產生你的專屬「賽事級榮譽獎狀」並下載保存</div>
+      <div class="cert-controls">
+        <label for="studentNameInput" style="font-weight:800; color:#5b3812;">學生姓名：</label>
+        <input id="studentNameInput" class="name-input" type="text" maxlength="16" placeholder="請輸入你的姓名" value="王小明" />
+      </div>
+      <div class="cert-preview-wrap">
+        <canvas id="certCanvas" width="1400" height="990"></canvas>
+      </div>
+      <div class="cert-btn-row">
+        <button id="downloadCertBtn" class="primary-btn">📥 下載獎狀 (PNG)</button>
+        <button id="backToHallBtn" class="secondary-btn">返回展覽館欣賞</button>
+        <button id="replayBtn" class="secondary-btn">↻ 重新洗牌挑戰</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* =========================================================
+     1. QUESTION BANK JSON (Exact 3+3+4 content)
+        + Related Lesson Passages (shown on wrong answer)
+  ========================================================= */
+  const QUESTIONS = [
+    {
+      id: "A1", branch: "A", itemName: "象棋計時器", level: "課前情境・單段細節",
+      question: "在課前〈朵樂盃〉漫畫中，小女孩第五屆比賽輸棋時說：「我在學校明明戰績還不錯，沒想到這次比賽還是輸了。」這句話顯示她當時的心情主要是什麼？",
+      options: ["非常生氣別人下棋太快", "感到意外、失望與沮喪", "覺得以後絕對不想再碰象棋", "認為比賽規則對自己不公平"],
+      answerIndex: 1, rewardItem: null, bonusItem: null,
+      hint: "回想她嘆氣說「唉！輸了。」的表情，她原本對自己有期待，結果不如預期。"
+    },
+    {
+      id: "A2", branch: "A", itemName: "象棋必勝攻略", level: "第一段・詞義推論",
+      question: "課文第一段提到：「人生的道路上往往崎嶇不平，甚至困境重重。」這裡的「崎嶇不平」在文章中真正想表達的意思是什麼？",
+      options: ["馬路都沒有鋪好柏油", "人生充滿各種困難與挫折", "山路太陡峭不適合爬山", "比賽場地的地板凹凸不平"],
+      answerIndex: 1, rewardItem: "線索放大鏡", rewardDesc: "可查看其他題目的關鍵字與段落線索。", bonusItem: null,
+      hint: "看看這句話的前後文，前面問「遇上困難、身處逆境」，後面接著「困境重重」。"
+    },
+    {
+      id: "A3", branch: "A", itemName: "第六屆冠軍獎盃", level: "課前情境・因果推論",
+      question: "對比〈朵樂盃〉第五屆輸棋與第六屆拿到冠軍，中間最關鍵的轉折做法是什麼？",
+      options: ["換了一位比較弱的對手", "每天睡覺祈禱幸運降臨", "持續檢討棋步、閱讀攻略並找爸爸練習", "請裁判幫忙調整比賽時間"],
+      answerIndex: 2, rewardItem: null, bonusItem: null,
+      hint: "爸爸在第六屆拍照時說：「這一年的努力終於有回報了。」這一年她做了哪些事？"
+    },
+    {
+      id: "B1", branch: "B", itemName: "紅色拳擊手套", level: "陳念琴故事・因果推論",
+      question: "陳念琴在 2016 年里約奧運十六強止步後「比誰都更加失落」，課文推測這是因為什麼原因？",
+      options: ["因為她沒有買到喜歡的拳擊鞋", "因為一直以來她比誰都認真練習", "因為觀眾席的加油聲太小了", "因為那次比賽在很遠的巴西舉行"],
+      answerIndex: 1, rewardItem: null, bonusItem: "線索放大鏡",
+      bonusEffect: "放大鏡線索：課文提到「一直以來，她＿＿＿＿＿，也因此，她比誰都更加失落。」",
+      hint: "付出越多的努力，在沒有達到目標時，失落感通常會越強烈。"
+    },
+    {
+      id: "B2", branch: "B", itemName: "醫院點滴架剪影", level: "陳念琴故事・跨段歷程",
+      question: "當陳念琴狀態越來越好、準備東京奧運時卻不幸罹癌，面對治療副作用讓體能變差，她選擇怎麼做？",
+      options: ["立刻宣布退休不再打拳擊", "等十年後身體完全恢復再說", "先完全停止訓練去環遊世界", "仍堅持不斷地訓練並找回自信"],
+      answerIndex: 3, rewardItem: "顯影毛筆", rewardDesc: "可顯現隱藏的段落結構與關聯提示。", bonusItem: null,
+      hint: "仔細看課文裡，她在東京奧運雖然八強落敗，卻已經找回了什麼？"
+    },
+    {
+      id: "B3", branch: "B", itemName: "2024巴黎銅牌", level: "陳念琴故事・總結推論",
+      question: "綜合陳念琴從 2016 里約、2021 東京到 2024 巴黎三度參加奧運的經歷，作者主要想證明什麼？",
+      options: ["只要運氣夠好就能一直拿獎牌", "拳擊比賽不需要太多體能訓練", "把挫折化為動力並克服考驗，就能創造自己的成就", "台灣選手只有拳擊項目能參加奧運"],
+      answerIndex: 2, rewardItem: "紅色濾鏡片", rewardDesc: "可在困難題目中劃掉 1 個錯誤選項。", bonusItem: "線索放大鏡",
+      bonusEffect: "放大鏡線索：觀察陳念琴三次奧運的名次變化（16強→8強→銅牌），以及最後一句的核心結論。",
+      hint: "注意她每一次遇到打擊後，對待「挫折」的態度是什麼。"
+    },
+    {
+      id: "C1", branch: "C", itemName: "仙人掌標本盆", level: "植物生存・單段比較",
+      question: "仙人掌為了對抗沙漠「高溫又缺水」的環境，演化出了哪兩項生存本領？",
+      options: ["肥厚的莖存放水分、針刺狀葉片降低蒸發", "秋冬落葉減少消耗、把能量存到開春", "厚厚的外皮防海水腐爛、隨潮水漂流", "每天自由移動到有水的地方喝水"],
+      answerIndex: 0, rewardItem: null, bonusItem: "紅色濾鏡片",
+      bonusEffect: "紅色濾鏡片已過濾掉 1 個不屬於仙人掌的干擾選項！",
+      hint: "落葉是落葉樹的本領，防海水腐爛是椰子的本領喔！"
+    },
+    {
+      id: "C2", branch: "C", itemName: "椰子與落葉標本", level: "植物生存・跨例統合",
+      question: "作者同時舉了「仙人掌、落葉樹、椰子樹」三個例子，這三種植物的共同點是什麼？",
+      options: ["它們全部都生長在乾燥的沙漠裡", "它們都會在秋冬季節掉光葉子", "它們都必須靠動物幫忙搬運才能存活", "它們都透過改變與調適自己來克服環境逆境"],
+      answerIndex: 3, rewardItem: "智慧書籤", rewardDesc: "可在最終主旨題顯示核心思考引導問句。", bonusItem: "顯影毛筆",
+      bonusEffect: "顯影毛筆提示：植物無法像動物一樣自由移動，遇到氣候或環境改變時，它們靠「接受挫折→＿＿＿＿＿」存活了三十億年。",
+      hint: "找出沙漠高溫、秋冬低溫、海水漂流這三種不同困境背後的共同因應方式。"
+    },
+    {
+      id: "C3", branch: "C", itemName: "鍛造鐵塊模型", level: "跨 3～4 段論證統合",
+      question: "課文引用義大利科學家伽利略的名言：「生命如鍛造的鐵塊，愈被敲打，愈能發出火花。」這句話在文章裡最適合用來呼應哪一件事？",
+      options: ["人生本來就不該有任何困難", "接受挫折的敲擊鍛鍊，反而能讓自己成長壯大", "打鐵是一門非常古老的科學技術", "鐵塊放在水裡很容易生鏽腐爛"],
+      answerIndex: 1, rewardItem: null, bonusItem: "紅色濾鏡片",
+      bonusEffect: "紅色濾鏡片已幫你劃掉 1 個明顯無關的錯誤選項！",
+      hint: "把「敲打」想像成「挫折」，把「發出火花」想像成「生命的成就與光彩」。"
+    },
+    {
+      id: "C4", branch: "C", itemName: "勇氣名言石碑", level: "全文主旨與寫作結構",
+      question: "如果把整篇文章的「論點」和「舉例」連起來看，作者先講陳念琴（人物）、再講植物（自然界），最後用名言收尾，最主要的目的為何？",
+      options: ["想告訴大家運動比照顧植物重要", "純粹想介紹世界各地的科學家與植物", "用不同面向的真實例子增加說服力，鼓勵讀者正向面對挫折", "證明只有奧運選手才會遇到困難"],
+      answerIndex: 2, rewardItem: null, bonusItem: "智慧書籤",
+      bonusEffect: "智慧書籤思考引導：作者用了「人類選手」＋「自然植物」兩個跨領域的真實例子，是為了讓讀者更相信哪一個道理？",
+      hint: "回想〈語文讀寫〉單元：舉出具體的例子，能增加文章的可信度和什麼？"
+    }
+  ];
+
+  // Related lesson passage excerpts shown ONLY when a student answers incorrectly
+  const PASSAGES = {
+    A1: "〈朵樂盃〉漫畫第五屆比賽中，小女孩在學校原本戰績不錯，但正式比賽輸了棋後，她嘆氣說：「唉！輸了。我在學校明明戰績還不錯，沒想到這次比賽還是輸了。」",
+    A2: "第一段：當我們遇上困難、身處逆境時，該如何面對呢？人生的道路上往往崎嶇不平，甚至困境重重，唯有勇敢面對，才能繼續往前走。",
+    A3: "〈朵樂盃〉漫畫在第五屆輸棋後，小女孩開始檢討棋步、閱讀象棋攻略，還常常找爸爸對弈練習；到了第六屆終於奪得冠軍，爸爸感動地說：「這一年的努力終於有回報了。」",
+    B1: "拳擊國手陳念琴在 2016 年里約奧運止步十六強。一直以來，她比誰都認真練習，也因此，她比誰都更加失落。",
+    B2: "當陳念琴狀態越來越好、準備迎接東京奧運時，卻不幸罹癌。化療的副作用讓她的體能變差，但她沒有放棄，仍堅持不斷地訓練，雖然東京奧運八強止步，卻重新找回了自信。",
+    B3: "從 2016 年里約奧運十六強、2021 年東京奧運八強，到 2024 年巴黎奧運勇奪銅牌。陳念琴把每一次的挫折化為前進的動力，克服層層考驗，終於創造屬於自己的成就。",
+    C1: "沙漠高溫又缺水，仙人掌演化出肥厚的莖來存放水分，並把葉子變成針刺狀，降低水分蒸發，讓自己能夠在嚴酷的沙漠裡生存下去。",
+    C2: "植物不像動物能自由移動。面對沙漠高溫的仙人掌、面對秋冬低溫的落葉樹（落葉減少消耗、保存能量到開春），以及隨海水漂流的椰子樹（厚實外皮防海水腐爛），它們都透過改變與調適自己來克服逆境。",
+    C3: "義大利科學家伽利略曾說：「生命如鍛造的鐵塊，愈被敲打，愈能發出火花。」面對人生的打擊與困難，只要願意接受鍛鍊，就能讓自己變得更堅強、綻放光芒。",
+    C4: "作者先提出「正向面對挫折」的觀點，接著舉出陳念琴（人物故事）與仙人掌、落葉樹、椰子樹（自然界植物）兩個不同面向的真實例子，最後再以伽利略名言收尾，讓文章更有說服力，也更能打動讀者。"
+  };
+
+  const ITEM_META = {
+    "線索放大鏡": { icon: "🔍", short: "放大鏡", desc: "可查看其他題目的關鍵字與段落線索。" },
+    "顯影毛筆":   { icon: "🖌️", short: "顯影毛筆", desc: "可顯現隱藏的段落結構與關聯提示。" },
+    "紅色濾鏡片": { icon: "🔴", short: "紅濾鏡片", desc: "可在困難題目中劃掉 1 個錯誤選項。" },
+    "智慧書籤":   { icon: "🔖", short: "智慧書籤", desc: "可在最終主旨題顯示核心思考引導問句。" }
+  };
+
+  const INVENTORY_ORDER = ["線索放大鏡", "顯影毛筆", "紅色濾鏡片", "智慧書籤"];
+
+  /* =========================================================
+     2. WEB AUDIO API: PIANO ACCOMPANIMENT BGM + SOUND FX
+  ========================================================= */
+  class SoundEngine {
+    constructor() {
+      this.ctx = null;
+      this.muted = false;
+      this.bgmEnabled = true;
+      this.bgmTimer = null;
+      this.bgmStep = 0; // eighth-note step (0..63 = 8 bars of 8 eighth notes)
+      this.lastStep = 0;
+      this.mode = 'hall'; // 'hall' | 'chess' | 'boxing' | 'greenhouse' | 'anvil'
+      this.masterBgm = null;
+    }
+
+    unlock() {
+      if (!this.ctx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) {
+          this.ctx = new AC();
+          // Warm low-pass master bus so piano feels soft, cozy, and pleasant
+          const lp = this.ctx.createBiquadFilter();
+          lp.type = 'lowpass';
+          lp.frequency.value = 2600;
+          lp.Q.value = 0.6;
+          this.masterBgm = this.ctx.createGain();
+          this.masterBgm.gain.value = 0.9;
+          this.masterBgm.connect(lp);
+          lp.connect(this.ctx.destination);
+        }
+      }
+      if (this.ctx && this.ctx.state === 'suspended') {
+        this.ctx.resume().catch(() => {});
+      }
+      this.startBGM();
+    }
+
+    setMode(mode) {
+      this.mode = mode;
+    }
+
+    // Warm layered acoustic piano tone (fundamental + gentle overtone + soft attack + natural decay)
+    pianoNote(freq, dur = 1.1, vol = 0.042, delay = 0) {
+      if (this.muted || !this.bgmEnabled || !this.ctx || !this.masterBgm) return;
+      const now = this.ctx.currentTime + delay;
+
+      const env = this.ctx.createGain();
+      env.gain.setValueAtTime(0.0001, now);
+      env.gain.linearRampToValueAtTime(vol, now + 0.018);
+      env.gain.exponentialRampToValueAtTime(vol * 0.42, now + Math.min(0.22, dur * 0.35));
+      env.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+      env.connect(this.masterBgm);
+
+      // Fundamental warm sine
+      const o1 = this.ctx.createOscillator();
+      o1.type = 'sine';
+      o1.frequency.setValueAtTime(freq, now);
+      o1.connect(env);
+      o1.start(now);
+      o1.stop(now + dur + 0.05);
+
+      // Soft triangle harmonic (gives authentic upright piano warmth)
+      const g2 = this.ctx.createGain();
+      g2.gain.value = 0.28;
+      g2.connect(env);
+      const o2 = this.ctx.createOscillator();
+      o2.type = 'triangle';
+      o2.frequency.setValueAtTime(freq * 2, now);
+      o2.detune.setValueAtTime(2.5, now);
+      o2.connect(g2);
+      o2.start(now);
+      o2.stop(now + dur + 0.05);
+    }
+
+    // Soft warm pad chord underneath piano
+    padChord(freqs, dur = 2.1, vol = 0.014) {
+      if (this.muted || !this.bgmEnabled || !this.ctx || !this.masterBgm) return;
+      const now = this.ctx.currentTime;
+      const env = this.ctx.createGain();
+      env.gain.setValueAtTime(0.0001, now);
+      env.gain.linearRampToValueAtTime(vol, now + 0.45);
+      env.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+      env.connect(this.masterBgm);
+      freqs.forEach(f => {
+        const o = this.ctx.createOscillator();
+        o.type = 'sine';
+        o.frequency.setValueAtTime(f, now);
+        o.connect(env);
+        o.start(now);
+        o.stop(now + dur + 0.08);
+      });
+    }
+
+    startBGM() {
+      if (this.bgmTimer || !this.ctx) return;
+
+      // 8-bar warm light-music piano progression: C - G/B - Am - Em/G - F - C/E - Dm7 - G7
+      const chords = [
+        [130.81, 196.00, 261.63, 329.63], // C
+        [123.47, 196.00, 246.94, 293.66], // G/B
+        [110.00, 164.81, 220.00, 261.63], // Am
+        [98.00,  164.81, 196.00, 246.94], // Em/G
+        [87.31,  174.61, 220.00, 261.63], // F
+        [164.81, 196.00, 261.63, 329.63], // C/E
+        [146.83, 174.61, 220.00, 261.63], // Dm7
+        [98.00,  196.00, 246.94, 349.23]  // G7
+      ];
+
+      // Expressive 8-bar right-hand melody (8 eighth-notes per bar, 0 = rest/sustain)
+      const hallMelody = [
+        523.25, 0, 587.33, 659.25, 783.99, 0, 659.25, 587.33,
+        493.88, 0, 587.33, 659.25, 587.33, 0, 0,      0,
+        523.25, 0, 440.00, 523.25, 659.25, 0, 523.25, 440.00,
+        392.00, 0, 493.88, 523.25, 493.88, 0, 0,      0,
+        440.00, 0, 523.25, 659.25, 698.46, 0, 659.25, 523.25,
+        523.25, 0, 659.25, 783.99, 659.25, 0, 523.25, 0,
+        587.33, 0, 698.46, 659.25, 587.33, 0, 523.25, 0,
+        493.88, 0, 587.33, 659.25, 587.33, 0, 0,      0
+      ];
+
+      // Gentle left-hand rolling arpeggio index pattern across 8 eighth-notes
+      const arpPattern = [0, 1, 2, 3, 2, 1, 2, 3];
+
+      const tickMs = 265; // warm ~113 BPM eighth-note ballad feel
+      this.bgmTimer = setInterval(() => {
+        if (this.muted || !this.bgmEnabled || !this.ctx || this.ctx.state !== 'running') return;
+
+        const bar = Math.floor((this.bgmStep % 64) / 8);
+        const sub = this.bgmStep % 8;
+        const chord = chords[bar];
+
+        // Subtle pitch transposition per realm to keep mood fresh & expressive
+        let transpose = 1.0;
+        if (this.mode === 'chess') transpose = 0.944;      // warmer thoughtful Bb mood
+        else if (this.mode === 'greenhouse') transpose = 1.122; // bright sunlit D mood
+        else if (this.mode === 'anvil') transpose = 0.891;      // warm grounded A mood
+        else if (this.mode === 'boxing') transpose = 1.059;     // energetic bright Db mood
+
+        // Soft pad chord at the start of every bar
+        if (sub === 0) {
+          this.padChord(chord.slice(0, 3).map(f => f * transpose), 2.35, 0.014);
+        }
+
+        // Left-hand piano broken-chord accompaniment
+        const arpIdx = arpPattern[sub];
+        const bassFreq = chord[arpIdx] * transpose;
+        const arpVol = sub === 0 ? 0.036 : 0.022;
+        this.pianoNote(bassFreq, sub === 0 ? 1.55 : 0.72, arpVol, 0);
+
+        // Right-hand expressive melody
+        const mNote = hallMelody[this.bgmStep % 64];
+        if (mNote > 0) {
+          const mFreq = mNote * transpose;
+          const mDur = (sub === 0 || sub === 4) ? 1.15 : 0.62;
+          this.pianoNote(mFreq, mDur, 0.044, 0.01);
+          // Occasional soft upper third/octave harmony sparkle
+          if (sub === 4 && (bar === 0 || bar === 4 || bar === 5)) {
+            this.pianoNote(mFreq * 0.75, 0.9, 0.015, 0.02);
+          }
+        }
+
+        this.bgmStep++;
+      }, tickMs);
+    }
+
+    tone(freq, dur, type = 'sine', vol = 0.08, delay = 0, slideTo = null) {
+      if (this.muted || !this.ctx) return;
+      const now = this.ctx.currentTime + delay;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, now + dur);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(vol, now + 0.016);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start(now);
+      osc.stop(now + dur + 0.03);
+    }
+
+    step() {
+      if (this.muted || !this.ctx) return;
+      const t = performance.now();
+      if (t - this.lastStep < 260) return;
+      this.lastStep = t;
+      this.tone(135 + Math.random() * 25, 0.06, 'triangle', 0.025, 0, 88);
+    }
+
+    chessClack() {
+      this.tone(360, 0.07, 'triangle', 0.11, 0, 140);
+      this.tone(820, 0.04, 'sine', 0.06, 0.01, 420);
+    }
+
+    punchHit() {
+      this.tone(150, 0.16, 'sawtooth', 0.11, 0, 52);
+      this.tone(95, 0.22, 'triangle', 0.12, 0.01, 38);
+      this.tone(620, 0.09, 'sine', 0.05, 0.02, 260);
+    }
+
+    punchMiss() {
+      this.tone(260, 0.11, 'sine', 0.05, 0, 120);
+    }
+
+    anvilClang() {
+      this.tone(1180, 0.36, 'triangle', 0.09, 0, 1080);
+      this.tone(1760, 0.28, 'sine', 0.07, 0.005, 1620);
+      this.tone(2420, 0.22, 'sine', 0.045, 0.01, 2100);
+      this.tone(190, 0.12, 'sawtooth', 0.08, 0, 80);
+    }
+
+    openModal() {
+      this.tone(523.25, 0.12, 'triangle', 0.06, 0);
+      this.tone(659.25, 0.16, 'sine', 0.05, 0.06);
+    }
+
+    portalWhoosh() {
+      this.tone(320, 0.32, 'sine', 0.07, 0, 740);
+      this.tone(480, 0.28, 'triangle', 0.05, 0.08, 980);
+    }
+
+    useBonus() {
+      this.tone(659.25, 0.12, 'sine', 0.07, 0);
+      this.tone(880, 0.16, 'triangle', 0.07, 0.08);
+      this.tone(1174.66, 0.28, 'sine', 0.06, 0.16);
+    }
+
+    wrong() {
+      this.tone(240, 0.18, 'triangle', 0.07, 0, 195);
+      this.tone(190, 0.24, 'sine', 0.06, 0.1, 160);
+    }
+
+    correct() {
+      const notes = [523.25, 659.25, 783.99, 1046.5];
+      notes.forEach((n, i) => this.tone(n, 0.24, i === 3 ? 'sine' : 'triangle', 0.08, i * 0.07));
+    }
+
+    puzzleArrive() {
+      this.tone(987.77, 0.14, 'sine', 0.06, 0);
+      this.tone(1318.5, 0.28, 'sine', 0.07, 0.06);
+    }
+
+    gainItem() {
+      this.tone(587.33, 0.12, 'triangle', 0.07, 0);
+      this.tone(739.99, 0.12, 'triangle', 0.07, 0.08);
+      this.tone(880, 0.14, 'sine', 0.07, 0.16);
+      this.tone(1174.66, 0.32, 'sine', 0.08, 0.24);
+    }
+
+    victory() {
+      const melody = [523.25, 659.25, 783.99, 659.25, 783.99, 1046.5];
+      const times  = [0, 0.14, 0.28, 0.42, 0.56, 0.72];
+      melody.forEach((n, i) => this.tone(n, i === 5 ? 0.65 : 0.22, 'triangle', 0.09, times[i]));
+      this.tone(523.25, 0.7, 'sine', 0.05, 0.72);
+      this.tone(783.99, 0.7, 'sine', 0.05, 0.72);
+    }
+  }
+
+  const sfx = new SoundEngine();
+
+  /* =========================================================
+     3. WORLD GEOMETRY, 4 OBSTACLES (PORTALS) & 14 SAFE COORDS
+  ========================================================= */
+  const WORLD_W = 1280;
+  const WORLD_H = 720;
+  const FLOOR_BOUNDS = { left: 48, right: 1232, top: 118, bottom: 658 };
+
+  const OBSTACLES = [
+    { id: 'chess',      x: 96,  y: 152, w: 264, h: 122, label: '象棋對弈展區', portalLabel: '進入象棋對弈異世界' },
+    { id: 'boxing',     x: 942, y: 138, w: 236, h: 138, label: '拳擊勇氣展區', portalLabel: '進入拳擊挑戰異世界' },
+    { id: 'greenhouse', x: 92,  y: 454, w: 248, h: 136, label: '植物溫室展區', portalLabel: '進入植物溫室異世界' },
+    { id: 'anvil',      x: 938, y: 456, w: 246, h: 136, label: '鍛造名言展區', portalLabel: '進入打鐵鍛造異世界' }
+  ];
+
+  const SAFE_COORDS = [
+    { x: 470, y: 178 },
+    { x: 640, y: 172 },
+    { x: 810, y: 178 },
+    { x: 425, y: 290 },
+    { x: 640, y: 278 },
+    { x: 855, y: 290 },
+    { x: 175, y: 362 },
+    { x: 340, y: 372 },
+    { x: 940, y: 372 },
+    { x: 1105, y: 362 },
+    { x: 455, y: 452 },
+    { x: 825, y: 452 },
+    { x: 545, y: 535 },
+    { x: 735, y: 535 }
+  ];
+
+  const BRANCH_COLORS = {
+    A: { main: '#33a37e', glow: 'rgba(65, 204, 156, 0.5)', light: '#8ef0ce' },
+    B: { main: '#d85546', glow: 'rgba(238, 102, 88, 0.5)', light: '#ffb3a9' },
+    C: { main: '#dda032', glow: 'rgba(248, 202, 92, 0.55)', light: '#ffe397' }
+  };
+
+  /* =========================================================
+     4. GAME STATE
+  ========================================================= */
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+
+  const bgCache = document.createElement('canvas');
+  bgCache.width = WORLD_W;
+  bgCache.height = WORLD_H;
+  const bgCtx = bgCache.getContext('2d');
+
+  let started = false;
+  let modalOpen = false;
+  let certShownOnce = false;
+  let activeQuestionId = null;
+  let activeDisplayedOptions = []; // shuffled [{ text, origIdx }]
+  let nearObjectId = null;
+  let nearPortalId = null;
+  let currentRealm = null; // 'chess' | 'boxing' | 'greenhouse' | 'anvil' | null
+
+  let player = { x: 640, y: 382, r: 18, speed: 255, facing: 1, walkPhase: 0, moving: false };
+
+  let items = [];
+  let solvedSet = new Set();
+  let portalDone = new Set();
+  let inventory = new Set();
+  let usedBonusSet = new Set();
+  let eliminatedOrigMap = {}; // questionId -> origIdx eliminated by 紅色濾鏡片
+  let flyingPuzzles = [];
+  let burstParticles = [];
+  let dustMotes = [];
+
+  const keys = new Set();
+  let joyVec = { x: 0, y: 0, active: false };
+
+  const progressMain = document.getElementById('progressMain');
+  const puzzleSlots = document.getElementById('puzzleSlots');
+  const branchStats = document.getElementById('branchStats');
+  const realmStats = document.getElementById('realmStats');
+  const realmDots = document.getElementById('realmDots');
+  const invSlots = document.getElementById('invSlots');
+  const invTooltip = document.getElementById('invTooltip');
+  const interactBtn = document.getElementById('interactBtn');
+  const toastEl = document.getElementById('toast');
+  const startOverlay = document.getElementById('startOverlay');
+  const questionOverlay = document.getElementById('questionOverlay');
+  const realmOverlay = document.getElementById('realmOverlay');
+  const certOverlay = document.getElementById('certOverlay');
+  const studentNameInput = document.getElementById('studentNameInput');
+  const certCanvas = document.getElementById('certCanvas');
+
+  let toastTimer = null;
+  let tooltipTimer = null;
+
+  function showToast(msg, duration = 2600) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove('show'), duration);
+  }
+
+  function showInvTooltip(name) {
+    const meta = ITEM_META[name];
+    if (!meta) return;
+    invTooltip.textContent = `${meta.icon} ${name}：${meta.desc}`;
+    invTooltip.classList.add('show');
+    clearTimeout(tooltipTimer);
+    tooltipTimer = setTimeout(() => invTooltip.classList.remove('show'), 3200);
+  }
+
+  function shuffle(arr) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  function initDust() {
+    dustMotes = [];
+    for (let i = 0; i < 42; i++) {
+      dustMotes.push({
+        x: 60 + Math.random() * (WORLD_W - 120),
+        y: 90 + Math.random() * (WORLD_H - 140),
+        r: 1.2 + Math.random() * 2.4,
+        vx: (Math.random() - 0.5) * 14,
+        vy: -5 - Math.random() * 11,
+        alpha: 0.25 + Math.random() * 0.55,
+        phase: Math.random() * Math.PI * 2
+      });
+    }
+  }
+
+  function initGame(showShuffleToast = false) {
+    solvedSet.clear();
+    portalDone.clear();
+    inventory.clear();
+    usedBonusSet.clear();
+    eliminatedOrigMap = {};
+    flyingPuzzles = [];
+    burstParticles = [];
+    certShownOnce = false;
+    activeQuestionId = null;
+    nearObjectId = null;
+    nearPortalId = null;
+
+    player.x = 640;
+    player.y = 382;
+    player.facing = 1;
+    player.walkPhase = 0;
+
+    const chosenCoords = shuffle(SAFE_COORDS).slice(0, QUESTIONS.length);
+    items = QUESTIONS.map((q, idx) => ({
+      q,
+      x: chosenCoords[idx].x,
+      y: chosenCoords[idx].y,
+      solved: false,
+      pulseOffset: Math.random() * Math.PI * 2
+    }));
+
+    updateHUD();
+    renderInventory();
+    if (showShuffleToast) {
+      showToast('🔀 已重新洗牌！10 件勇氣展品已換到新位置。', 2600);
+    }
+  }
+
+  /* =========================================================
+     5. HUD & INVENTORY
+  ========================================================= */
+  function updateHUD(pop = false) {
+    const total = solvedSet.size;
+    let a = 0, b = 0, c = 0;
+    for (const q of QUESTIONS) {
+      if (solvedSet.has(q.id)) {
+        if (q.branch === 'A') a++;
+        else if (q.branch === 'B') b++;
+        else if (q.branch === 'C') c++;
+      }
+    }
+    progressMain.innerHTML = `<span>🧩 拼圖進度：${total} / 10</span>`;
+    if (pop) {
+      progressMain.classList.remove('pulse');
+      void progressMain.offsetWidth;
+      progressMain.classList.add('pulse');
+    }
+    puzzleSlots.innerHTML = QUESTIONS.map(q => {
+      const cls = solvedSet.has(q.id) ? `p-slot filled-${q.branch}` : 'p-slot';
+      return `<span class="${cls}" title="${q.id} ${q.itemName}"></span>`;
+    }).join('');
+    branchStats.innerHTML = `
+      <span class="tag-a">A:${a}/3</span>
+      <span>|</span>
+      <span class="tag-b">B:${b}/3</span>
+      <span>|</span>
+      <span class="tag-c">C:${c}/4</span>
+    `;
+    const rCount = portalDone.size;
+    realmStats.innerHTML = `<span>🌀 體驗進度：${rCount} / 4</span><span class="r-dots">${OBSTACLES.map(o => `<span class="r-dot ${portalDone.has(o.id) ? 'done' : ''}" title="${o.label}"></span>`).join('')}</span>`;
+  }
+
+  function checkAllCompleted() {
+    if (certShownOnce) return;
+    if (solvedSet.size === QUESTIONS.length && portalDone.size === OBSTACLES.length) {
+      certShownOnce = true;
+      setTimeout(() => {
+        sfx.victory();
+        showToast('🎆 榮耀時光！10 題解謎與 4 大異世界體驗全數完成！', 3400);
+        openCertificateModal();
+      }, 520);
+    } else if (solvedSet.size === QUESTIONS.length && portalDone.size < OBSTACLES.length) {
+      showToast(`🧩 10 題拼圖都收集完囉！再完成 ${OBSTACLES.length - portalDone.size} 個異世界體驗就能進入榮耀時光！`, 3400);
+    } else if (portalDone.size === OBSTACLES.length && solvedSet.size < QUESTIONS.length) {
+      showToast(`🌀 四大異世界都體驗完囉！再解開 ${QUESTIONS.length - solvedSet.size} 個展品拼圖就能進入榮耀時光！`, 3400);
+    }
+  }
+
+  function renderInventory(newlyAdded = null) {
+    invSlots.innerHTML = '';
+    for (const name of INVENTORY_ORDER) {
+      const meta = ITEM_META[name];
+      const owned = inventory.has(name);
+      const slot = document.createElement('button');
+      slot.type = 'button';
+      slot.className = 'inv-slot' + (owned ? ' owned' : '') + (newlyAdded === name ? ' new-item' : '');
+      if (owned) {
+        slot.title = `${name}：${meta.desc}`;
+        slot.innerHTML = `<span class="emoji">${meta.icon}</span><span class="name-mini">${meta.short}</span>`;
+        slot.addEventListener('click', () => {
+          sfx.unlock();
+          sfx.openModal();
+          showInvTooltip(name);
+        });
+      } else {
+        slot.title = '尚未獲得道具';
+        slot.innerHTML = `<span style="font-size:15px;opacity:0.45;">？</span>`;
+        slot.addEventListener('click', () => {
+          showToast('繼續探索並答對關鍵展品，就能收集更多輔助道具喔！', 2200);
+        });
+      }
+      invSlots.appendChild(slot);
+    }
+  }
+
+  /* =========================================================
+     6. RESPONSIVE CANVAS & MUSEUM BACKGROUND
+  ========================================================= */
+  function resizeCanvas() {
+    const scale = Math.min(window.innerWidth / WORLD_W, window.innerHeight / WORLD_H);
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.style.width = `${Math.floor(WORLD_W * scale)}px`;
+    canvas.style.height = `${Math.floor(WORLD_H * scale)}px`;
+    canvas.width = Math.round(WORLD_W * dpr);
+    canvas.height = Math.round(WORLD_H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener('resize', resizeCanvas);
+
+  function roundRect(c, x, y, w, h, r) {
+    c.beginPath();
+    c.moveTo(x + r, y);
+    c.arcTo(x + w, y, x + w, y + h, r);
+    c.arcTo(x + w, y + h, x, y + h, r);
+    c.arcTo(x, y + h, x, y, r);
+    c.arcTo(x, y, x + w, y, r);
+    c.closePath();
+  }
+
+  function buildMuseumBackground() {
+    const c = bgCtx;
+    c.clearRect(0, 0, WORLD_W, WORLD_H);
+
+    const floorGrad = c.createLinearGradient(0, 110, 0, WORLD_H);
+    floorGrad.addColorStop(0, '#c89b67');
+    floorGrad.addColorStop(0.5, '#b6834e');
+    floorGrad.addColorStop(1, '#98693c');
+    c.fillStyle = floorGrad;
+    c.fillRect(0, 108, WORLD_W, WORLD_H - 108);
+
+    const plankH = 34;
+    for (let y = 108; y < WORLD_H; y += plankH) {
+      const row = Math.floor((y - 108) / plankH);
+      const offset = (row % 2) * 90;
+      for (let x = -90; x < WORLD_W + 90; x += 180) {
+        const px = x + offset;
+        const shade = ((row * 7 + Math.floor(x / 180) * 13) % 5) * 4 - 8;
+        c.fillStyle = `rgba(${shade > 0 ? 255 : 60}, ${shade > 0 ? 226 : 30}, ${shade > 0 ? 175 : 10}, ${Math.abs(shade) * 0.008})`;
+        c.fillRect(px, y, 178, plankH - 1);
+        c.strokeStyle = 'rgba(92, 54, 24, 0.14)';
+        c.lineWidth = 1;
+        c.beginPath();
+        c.moveTo(px + 8, y + 10);
+        c.bezierCurveTo(px + 60, y + 6, px + 115, y + 16, px + 170, y + 11);
+        c.moveTo(px + 12, y + 24);
+        c.bezierCurveTo(px + 75, y + 27, px + 130, y + 20, px + 168, y + 25);
+        c.stroke();
+        c.strokeStyle = 'rgba(68, 38, 16, 0.24)';
+        c.beginPath(); c.moveTo(px, y); c.lineTo(px, y + plankH); c.stroke();
+      }
+      c.strokeStyle = 'rgba(68, 38, 16, 0.28)';
+      c.lineWidth = 1;
+      c.beginPath(); c.moveTo(0, y); c.lineTo(WORLD_W, y); c.stroke();
+    }
+
+    // Center vintage carpet runner
+    const cx = WORLD_W / 2, cy = 382;
+    c.save();
+    c.fillStyle = 'rgba(62, 34, 15, 0.2)';
+    roundRect(c, cx - 224, cy - 118, 448, 236, 18); c.fill();
+    const rugGrad = c.createRadialGradient(cx, cy, 20, cx, cy, 240);
+    rugGrad.addColorStop(0, '#963b32');
+    rugGrad.addColorStop(0.85, '#762821');
+    rugGrad.addColorStop(1, '#5e1e18');
+    c.fillStyle = rugGrad;
+    roundRect(c, cx - 218, cy - 114, 436, 228, 14); c.fill();
+    c.strokeStyle = '#e5be6b'; c.lineWidth = 4;
+    roundRect(c, cx - 204, cy - 100, 408, 200, 10); c.stroke();
+    c.strokeStyle = 'rgba(248, 220, 148, 0.55)'; c.lineWidth = 1.5;
+    roundRect(c, cx - 194, cy - 90, 388, 180, 8); c.stroke();
+
+    c.translate(cx, cy);
+    c.strokeStyle = 'rgba(245, 208, 122, 0.35)'; c.lineWidth = 2;
+    c.beginPath(); c.arc(0, 0, 56, 0, Math.PI * 2); c.stroke();
+    c.beginPath(); c.arc(0, 0, 42, 0, Math.PI * 2); c.stroke();
+    for (let i = 0; i < 8; i++) {
+      const a = (i * Math.PI) / 4;
+      c.beginPath();
+      c.moveTo(Math.cos(a) * 14, Math.sin(a) * 14);
+      c.lineTo(Math.cos(a) * (i % 2 === 0 ? 54 : 34), Math.sin(a) * (i % 2 === 0 ? 54 : 34));
+      c.stroke();
+    }
+    c.fillStyle = 'rgba(248, 220, 148, 0.48)';
+    c.font = 'bold 20px "Noto Sans TC", "Microsoft JhengHei", serif';
+    c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillText('勇', 0, 1);
+    c.restore();
+
+    // Top gallery wall
+    const wallGrad = c.createLinearGradient(0, 0, 0, 114);
+    wallGrad.addColorStop(0, '#4f3521');
+    wallGrad.addColorStop(0.6, '#6e4b2e');
+    wallGrad.addColorStop(1, '#52361f');
+    c.fillStyle = wallGrad;
+    c.fillRect(0, 0, WORLD_W, 112);
+
+    c.fillStyle = '#e7d6b5';
+    c.fillRect(36, 0, WORLD_W - 72, 72);
+
+    const archXs = [235, 455, 640, 825, 1045];
+    const labels = ['弈棋之道', '挫折試煉', '時光勇氣館', '生命調適', '淬鍊火花'];
+    archXs.forEach((ax, i) => {
+      c.fillStyle = '#fff5dc'; c.strokeStyle = '#b98b3a'; c.lineWidth = 3;
+      roundRect(c, ax - 54, 14, 108, 48, 8); c.fill(); c.stroke();
+      c.fillStyle = i === 2 ? '#8f2e25' : (i < 2 ? '#2f6d58' : '#7a5219');
+      roundRect(c, ax - 47, 21, 94, 34, 4); c.fill();
+      c.fillStyle = '#fdeab5';
+      c.font = 'bold 13px "Noto Sans TC", "Microsoft JhengHei", serif';
+      c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.fillText(labels[i], ax, 38);
+    });
+
+    [345, 548, 732, 935].forEach(sx => {
+      const sg = c.createRadialGradient(sx, 70, 2, sx, 70, 62);
+      sg.addColorStop(0, 'rgba(255, 232, 160, 0.65)');
+      sg.addColorStop(1, 'rgba(255, 210, 110, 0)');
+      c.fillStyle = sg;
+      c.beginPath(); c.arc(sx, 70, 62, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#d4a145'; c.fillRect(sx - 5, 62, 10, 14);
+      c.fillStyle = '#fff3be'; c.beginPath(); c.arc(sx, 60, 6, 0, Math.PI * 2); c.fill();
+    });
+
+    c.fillStyle = '#4a2f1a'; c.fillRect(0, 72, WORLD_W, 40);
+    c.fillStyle = '#8b5e34'; c.fillRect(0, 72, WORLD_W, 6);
+    c.fillStyle = '#c89b49'; c.fillRect(0, 108, WORLD_W, 4);
+
+    c.fillStyle = '#4a301b';
+    c.fillRect(0, 0, 36, WORLD_H);
+    c.fillRect(WORLD_W - 36, 0, 36, WORLD_H);
+    c.fillRect(0, WORLD_H - 36, WORLD_W, 36);
+    c.strokeStyle = 'rgba(217, 167, 74, 0.55)'; c.lineWidth = 3;
+    c.strokeRect(36, 112, WORLD_W - 72, WORLD_H - 148);
+
+    const wallShadow = c.createLinearGradient(0, 112, 0, 152);
+    wallShadow.addColorStop(0, 'rgba(30, 15, 5, 0.42)');
+    wallShadow.addColorStop(1, 'rgba(30, 15, 5, 0)');
+    c.fillStyle = wallShadow;
+    c.fillRect(36, 112, WORLD_W - 72, 40);
+  }
+
+  /* =========================================================
+     7. 2.5D OBSTACLES WITH OTHERWORLD PORTAL GLOW
+  ========================================================= */
+  function drawZonePlaque(c, cx, cy, label, id, t) {
+    const done = portalDone.has(id);
+    const isNear = nearPortalId === id;
+    const text = done ? `✅ ${label}` : `🌀 ${label}`;
+    c.save();
+    c.font = 'bold 12px "Noto Sans TC", "Microsoft JhengHei", sans-serif';
+    const w = c.measureText(text).width + 22;
+    const pulse = 0.5 + 0.5 * Math.sin(t * 3.6);
+    c.fillStyle = isNear ? 'rgba(34, 96, 86, 0.96)' : 'rgba(42, 27, 15, 0.88)';
+    c.strokeStyle = done ? '#74e39e' : (isNear ? '#a6fff0' : `rgba(148, 224, 210, ${0.55 + pulse * 0.4})`);
+    c.lineWidth = isNear ? 2.4 : 1.6;
+    roundRect(c, cx - w / 2, cy - 12, w, 24, 12);
+    c.fill(); c.stroke();
+    c.fillStyle = done ? '#d8ffe4' : '#fce8b2';
+    c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillText(text, cx, cy + 0.5);
+    c.restore();
+  }
+
+  function drawPortalAura(c, o, t) {
+    const isNear = nearPortalId === o.id;
+    const done = portalDone.has(o.id);
+    const pulse = 0.5 + 0.5 * Math.sin(t * 3.0 + o.x * 0.01);
+    c.save();
+    if (isNear) {
+      // Warm bright beacon glow ONLY when player walks near (燈亮了！)
+      const glow = c.createRadialGradient(
+        o.x + o.w / 2, o.y + o.h / 2, 24,
+        o.x + o.w / 2, o.y + o.h / 2, Math.max(o.w, o.h) * 0.78
+      );
+      glow.addColorStop(0, done ? 'rgba(130, 240, 175, 0.34)' : 'rgba(255, 232, 145, 0.42)');
+      glow.addColorStop(0.55, 'rgba(120, 235, 215, 0.22)');
+      glow.addColorStop(1, 'rgba(120, 235, 215, 0)');
+      c.fillStyle = glow;
+      roundRect(c, o.x - 42, o.y - 42, o.w + 84, o.h + 84, 38);
+      c.fill();
+    }
+    c.strokeStyle = isNear
+      ? 'rgba(255, 242, 168, 0.95)'
+      : (done ? 'rgba(116, 227, 158, 0.34)' : `rgba(148, 216, 204, ${0.14 + pulse * 0.14})`);
+    c.lineWidth = isNear ? 4 : 1.8;
+    c.setLineDash([8, 6]);
+    c.lineDashOffset = isNear ? -t * 28 : -t * 10;
+    roundRect(c, o.x - 8, o.y - 8, o.w + 16, o.h + 16, 18);
+    c.stroke();
+    c.restore();
+  }
+
+  function drawObstacleChess(c, o, t) {
+    drawPortalAura(c, o, t);
+    c.fillStyle = 'rgba(28, 14, 4, 0.34)';
+    roundRect(c, o.x + 8, o.y + 16, o.w, o.h, 14); c.fill();
+    [{ x: o.x + 48, y: o.y + o.h + 2 }, { x: o.x + o.w - 48, y: o.y + o.h + 2 }].forEach(s => {
+      c.fillStyle = 'rgba(28,14,4,0.28)';
+      c.beginPath(); c.ellipse(s.x, s.y + 6, 18, 9, 0, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#6f4524'; c.beginPath(); c.ellipse(s.x, s.y, 16, 8, 0, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#9a6436'; c.beginPath(); c.ellipse(s.x, s.y - 4, 15, 7, 0, 0, Math.PI * 2); c.fill();
+    });
+    c.fillStyle = '#4e2f16';
+    c.fillRect(o.x + 14, o.y + o.h - 28, 16, 30);
+    c.fillRect(o.x + o.w - 30, o.y + o.h - 28, 16, 30);
+    c.fillStyle = '#6b4221'; c.fillRect(o.x + 8, o.y + o.h - 32, o.w - 16, 18);
+    c.fillStyle = '#7e4e27'; roundRect(c, o.x, o.y, o.w, o.h - 14, 10); c.fill();
+    c.strokeStyle = '#c99b4f'; c.lineWidth = 2; c.stroke();
+
+    const tx = o.x + 16, ty = o.y + 10, tw = o.w - 32, th = o.h - 34;
+    const feltGrad = c.createLinearGradient(tx, ty, tx, ty + th);
+    feltGrad.addColorStop(0, '#2e7c59'); feltGrad.addColorStop(1, '#1e5b40');
+    c.fillStyle = feltGrad; roundRect(c, tx, ty, tw, th, 6); c.fill();
+    c.strokeStyle = '#e5be6b'; c.lineWidth = 2; c.stroke();
+
+    const gx = tx + 18, gy = ty + 8, gw = tw - 36, gh = th - 16;
+    c.strokeStyle = 'rgba(244, 224, 168, 0.6)'; c.lineWidth = 1;
+    for (let i = 0; i <= 8; i++) { const lx = gx + (gw / 8) * i; c.beginPath(); c.moveTo(lx, gy); c.lineTo(lx, gy + gh); c.stroke(); }
+    for (let j = 0; j <= 4; j++) { const ly = gy + (gh / 4) * j; c.beginPath(); c.moveTo(gx, ly); c.lineTo(gx + gw, ly); c.stroke(); }
+    c.fillStyle = '#1e5b40'; c.fillRect(gx + gw / 2 - 11, gy + 2, 22, gh - 4);
+    c.fillStyle = 'rgba(248, 228, 175, 0.85)'; c.font = 'bold 10px serif'; c.textAlign = 'center';
+    c.fillText('楚', gx + gw / 2, gy + gh * 0.34);
+    c.fillText('漢', gx + gw / 2, gy + gh * 0.72);
+
+    [{ x: gx + 14, y: gy + 16, ch: '將', red: false }, { x: gx + 48, y: gy + 36, ch: '車', red: false },
+     { x: gx + gw - 16, y: gy + 34, ch: '帥', red: true }, { x: gx + gw - 52, y: gy + 18, ch: '炮', red: true }].forEach(p => {
+      c.fillStyle = '#f8ebd0'; c.strokeStyle = p.red ? '#b53226' : '#2c2b29'; c.lineWidth = 1.6;
+      c.beginPath(); c.arc(p.x, p.y, 10, 0, Math.PI * 2); c.fill(); c.stroke();
+      c.fillStyle = p.red ? '#b53226' : '#242321'; c.font = 'bold 10px serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.fillText(p.ch, p.x, p.y + 0.5);
+    });
+    drawZonePlaque(c, o.x + o.w / 2, o.y - 6, o.label, o.id, t);
+  }
+
+  function drawObstacleBoxing(c, o, t) {
+    drawPortalAura(c, o, t);
+    c.fillStyle = 'rgba(28, 14, 4, 0.32)';
+    c.beginPath(); c.ellipse(o.x + o.w / 2 + 6, o.y + o.h - 4, o.w * 0.48, 22, 0, 0, Math.PI * 2); c.fill();
+    const rx = o.x + 18, ry = o.y + 10, rw = o.w - 36, rh = o.h - 18;
+    c.fillStyle = '#5f3b1e'; roundRect(c, rx + 62, ry + 18, rw - 62, rh - 18, 6); c.fill();
+    c.strokeStyle = '#a0723b'; c.lineWidth = 2; c.stroke();
+    [ry + 52, ry + 86].forEach(sy => { c.fillStyle = '#8b5930'; c.fillRect(rx + 66, sy, rw - 70, 9); });
+    c.fillStyle = '#c83d32';
+    c.beginPath(); c.arc(rx + 98, ry + 42, 11, 0, Math.PI * 2); c.fill();
+    c.beginPath(); c.arc(rx + 124, ry + 42, 11, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#f2c75c'; c.beginPath(); c.arc(rx + 112, ry + 75, 10, 0, Math.PI * 2); c.fill();
+    c.strokeStyle = '#9c6c1b'; c.lineWidth = 2; c.stroke();
+    c.fillStyle = '#2d5fa8'; c.fillRect(rx + 107, ry + 61, 10, 7);
+
+    c.strokeStyle = '#472a14'; c.lineWidth = 10; c.lineCap = 'round';
+    c.beginPath(); c.moveTo(rx + 14, ry + rh); c.lineTo(rx + 14, ry + 4); c.lineTo(rx + 78, ry + 4); c.stroke();
+    c.strokeStyle = '#875730'; c.lineWidth = 4;
+    c.beginPath(); c.moveTo(rx + 14, ry + rh); c.lineTo(rx + 14, ry + 4); c.lineTo(rx + 78, ry + 4); c.stroke();
+    c.fillStyle = '#3d2412'; roundRect(c, rx - 2, ry + rh - 10, 56, 14, 5); c.fill();
+
+    const sway = Math.sin(t * 1.6) * 0.045;
+    c.save(); c.translate(rx + 60, ry + 8); c.rotate(sway);
+    c.strokeStyle = '#c0c4ca'; c.lineWidth = 3;
+    c.beginPath(); c.moveTo(0, 0); c.lineTo(0, 18); c.moveTo(-10, 26); c.lineTo(0, 14); c.lineTo(10, 26); c.stroke();
+    const bagGrad = c.createLinearGradient(-22, 0, 22, 0);
+    bagGrad.addColorStop(0, '#8d2219'); bagGrad.addColorStop(0.35, '#d94b3e'); bagGrad.addColorStop(0.7, '#b93126'); bagGrad.addColorStop(1, '#751a13');
+    c.fillStyle = bagGrad; roundRect(c, -21, 24, 42, 74, 16); c.fill();
+    c.fillStyle = '#2b201b'; c.fillRect(-21, 32, 42, 8); c.fillRect(-21, 80, 42, 7);
+    c.fillStyle = 'rgba(255, 220, 200, 0.25)'; roundRect(c, -13, 44, 7, 30, 4); c.fill();
+    c.restore();
+    drawZonePlaque(c, o.x + o.w / 2, o.y - 6, o.label, o.id, t);
+  }
+
+  function drawObstacleGreenhouse(c, o, t) {
+    drawPortalAura(c, o, t);
+    c.fillStyle = 'rgba(28, 14, 4, 0.32)';
+    roundRect(c, o.x + 8, o.y + 18, o.w, o.h - 4, 16); c.fill();
+    c.fillStyle = '#5a3b22'; roundRect(c, o.x, o.y + o.h - 56, o.w, 56, 12); c.fill();
+    c.fillStyle = '#8b633d'; roundRect(c, o.x + 4, o.y + o.h - 62, o.w - 8, 26, 8); c.fill();
+    c.fillStyle = '#472c1a'; roundRect(c, o.x + 12, o.y + o.h - 56, o.w - 24, 20, 6); c.fill();
+
+    const sway = Math.sin(t * 1.4) * 0.04;
+    c.save(); c.translate(o.x + 170, o.y + o.h - 48); c.rotate(sway);
+    c.strokeStyle = '#7d5533'; c.lineWidth = 10;
+    c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(8, -28, -4, -56); c.stroke();
+    [-2.5, -1.9, -1.2, -0.5, 0.15].forEach((a, idx) => {
+      c.save(); c.translate(-4, -54); c.rotate(a);
+      c.fillStyle = idx % 2 === 0 ? '#2f8a57' : '#3ca86c';
+      c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(28, -14, 56, 6); c.quadraticCurveTo(24, 4, 0, 0); c.fill();
+      c.restore();
+    });
+    c.fillStyle = '#6c4223';
+    c.beginPath(); c.arc(-9, -46, 5.5, 0, Math.PI * 2); c.fill();
+    c.beginPath(); c.arc(2, -45, 5, 0, Math.PI * 2); c.fill();
+    c.restore();
+
+    const cx = o.x + 76, cy = o.y + o.h - 46;
+    c.fillStyle = '#2d824b';
+    roundRect(c, cx - 15, cy - 64, 30, 68, 15); c.fill();
+    roundRect(c, cx - 34, cy - 44, 22, 14, 7); c.fill();
+    roundRect(c, cx - 34, cy - 58, 14, 26, 7); c.fill();
+    roundRect(c, cx + 12, cy - 36, 22, 14, 7); c.fill();
+    roundRect(c, cx + 20, cy - 54, 14, 30, 7); c.fill();
+    c.fillStyle = '#48aa69'; roundRect(c, cx - 6, cy - 60, 5, 58, 3); c.fill();
+    c.fillStyle = '#f48fb1'; c.beginPath(); c.arc(cx, cy - 66, 7, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#ffe082'; c.beginPath(); c.arc(cx, cy - 66, 3, 0, Math.PI * 2); c.fill();
+
+    ['#d97828', '#e5a938', '#c44d2a'].forEach((col, i) => {
+      c.fillStyle = col;
+      c.beginPath(); c.ellipse(o.x + 122 + i * 16, o.y + o.h - 45 + (i % 2) * 5, 6, 3.5, i * 0.6, 0, Math.PI * 2); c.fill();
+    });
+
+    const glassGrad = c.createLinearGradient(o.x, o.y, o.x, o.y + o.h - 24);
+    glassGrad.addColorStop(0, 'rgba(215, 246, 255, 0.36)');
+    glassGrad.addColorStop(0.5, 'rgba(180, 232, 240, 0.14)');
+    glassGrad.addColorStop(1, 'rgba(215, 246, 255, 0.25)');
+    c.fillStyle = glassGrad;
+    c.beginPath();
+    c.moveTo(o.x + 10, o.y + o.h - 48); c.lineTo(o.x + 10, o.y + 42);
+    c.quadraticCurveTo(o.x + o.w / 2, o.y - 12, o.x + o.w - 10, o.y + 42);
+    c.lineTo(o.x + o.w - 10, o.y + o.h - 48); c.closePath(); c.fill();
+    c.strokeStyle = 'rgba(230, 245, 248, 0.78)'; c.lineWidth = 3; c.stroke();
+    c.strokeStyle = 'rgba(220, 245, 248, 0.45)'; c.lineWidth = 2;
+    c.beginPath();
+    c.moveTo(o.x + o.w / 2, o.y + 12); c.lineTo(o.x + o.w / 2, o.y + o.h - 48);
+    c.moveTo(o.x + 76, o.y + 22); c.lineTo(o.x + 76, o.y + o.h - 48);
+    c.moveTo(o.x + o.w - 76, o.y + 22); c.lineTo(o.x + o.w - 76, o.y + o.h - 48);
+    c.stroke();
+    drawZonePlaque(c, o.x + o.w / 2, o.y, o.label, o.id, t);
+  }
+
+  function drawObstacleAnvil(c, o, t) {
+    drawPortalAura(c, o, t);
+    c.fillStyle = 'rgba(28, 14, 4, 0.36)';
+    roundRect(c, o.x + 10, o.y + 22, o.w - 6, o.h - 10, 14); c.fill();
+    const ember = c.createRadialGradient(o.x + 82, o.y + 82, 8, o.x + 82, o.y + 82, 74);
+    ember.addColorStop(0, `rgba(255, 145, 50, ${0.28 + Math.sin(t * 2.5) * 0.08})`);
+    ember.addColorStop(1, 'rgba(255, 120, 30, 0)');
+    c.fillStyle = ember; c.beginPath(); c.arc(o.x + 82, o.y + 82, 74, 0, Math.PI * 2); c.fill();
+
+    const sx = o.x + 132, sy = o.y + 18;
+    c.fillStyle = '#5c5955'; roundRect(c, sx - 6, sy + 76, 102, 32, 6); c.fill();
+    c.fillStyle = '#7c7872'; roundRect(c, sx + 4, sy + 64, 82, 20, 4); c.fill();
+    const steleGrad = c.createLinearGradient(sx, sy, sx + 90, sy);
+    steleGrad.addColorStop(0, '#938e86'); steleGrad.addColorStop(0.5, '#aba69e'); steleGrad.addColorStop(1, '#7a756d');
+    c.fillStyle = steleGrad;
+    c.beginPath(); c.moveTo(sx + 12, sy + 68); c.lineTo(sx + 16, sy + 14);
+    c.quadraticCurveTo(sx + 45, sy - 6, sx + 74, sy + 14); c.lineTo(sx + 78, sy + 68); c.closePath();
+    c.fill(); c.strokeStyle = '#5e5952'; c.lineWidth = 2; c.stroke();
+    c.fillStyle = '#f1cc70'; c.font = 'bold 11px serif'; c.textAlign = 'center';
+    c.fillText('愈敲打', sx + 45, sy + 30); c.fillText('愈發光', sx + 45, sy + 46);
+
+    const ax = o.x + 74, ay = o.y + 84;
+    c.fillStyle = '#56361c'; roundRect(c, ax - 42, ay - 6, 84, 42, 8); c.fill();
+    c.fillStyle = '#7d522c'; c.beginPath(); c.ellipse(ax, ay - 6, 42, 12, 0, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#24262b'; roundRect(c, ax - 32, ay - 18, 64, 14, 4); c.fill();
+    c.fillStyle = '#2f3238'; c.fillRect(ax - 18, ay - 38, 36, 22);
+    const anvilGrad = c.createLinearGradient(ax - 54, ay - 56, ax + 44, ay - 32);
+    anvilGrad.addColorStop(0, '#5a606b'); anvilGrad.addColorStop(0.5, '#343840'); anvilGrad.addColorStop(1, '#1d1f24');
+    c.fillStyle = anvilGrad;
+    c.beginPath(); c.moveTo(ax - 54, ay - 46); c.quadraticCurveTo(ax - 32, ay - 56, ax - 18, ay - 54);
+    c.lineTo(ax + 42, ay - 54); c.lineTo(ax + 42, ay - 34); c.lineTo(ax - 18, ay - 34);
+    c.quadraticCurveTo(ax - 34, ay - 36, ax - 54, ay - 46); c.closePath(); c.fill();
+    c.strokeStyle = 'rgba(205, 215, 232, 0.55)'; c.lineWidth = 2;
+    c.beginPath(); c.moveTo(ax - 44, ay - 49); c.lineTo(ax + 38, ay - 52); c.stroke();
+
+    c.save(); c.translate(ax + 6, ay - 56); c.rotate(-0.22);
+    c.fillStyle = '#8b5a2b'; roundRect(c, -26, -3, 38, 6, 3); c.fill();
+    c.fillStyle = '#3b4049'; roundRect(c, 8, -9, 18, 18, 3); c.fill();
+    c.restore();
+    drawZonePlaque(c, o.x + o.w / 2, o.y, o.label, o.id, t);
+  }
+
+  /* =========================================================
+     8. EXHIBIT ICONS & PLAYER
+  ========================================================= */
+  function drawItemIcon(c, id, x, y) {
+    c.save(); c.translate(x, y);
+    switch (id) {
+      case 'A1':
+        c.fillStyle = '#754724'; roundRect(c, -16, -12, 32, 24, 5); c.fill();
+        c.fillStyle = '#fff5dc';
+        c.beginPath(); c.arc(-7, 0, 6.5, 0, Math.PI * 2); c.fill();
+        c.beginPath(); c.arc(7, 0, 6.5, 0, Math.PI * 2); c.fill();
+        c.strokeStyle = '#332215'; c.lineWidth = 1.5;
+        c.beginPath(); c.moveTo(-7, 0); c.lineTo(-7, -4); c.moveTo(7, 0); c.lineTo(10, 2); c.stroke();
+        c.fillStyle = '#d4a13e'; c.fillRect(-10, -15, 6, 3); c.fillRect(4, -15, 6, 3);
+        break;
+      case 'A2':
+        c.fillStyle = '#2d6a54'; roundRect(c, -13, -15, 26, 30, 3); c.fill();
+        c.fillStyle = '#f8e6bd'; c.fillRect(-9, -11, 18, 22);
+        c.fillStyle = '#b53226'; c.font = 'bold 12px serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+        c.fillText('棋', 0, 0);
+        c.fillStyle = '#e5b95c'; c.fillRect(-13, -15, 4, 30);
+        break;
+      case 'A3':
+        c.fillStyle = '#5f3b1e'; c.fillRect(-9, 10, 18, 5);
+        c.fillStyle = '#f5ca5a'; c.fillRect(-3, 3, 6, 8);
+        c.beginPath(); c.moveTo(-11, -14); c.lineTo(11, -14); c.lineTo(8, 3); c.quadraticCurveTo(0, 8, -8, 3); c.closePath(); c.fill();
+        c.strokeStyle = '#c48d22'; c.lineWidth = 2;
+        c.beginPath(); c.arc(-11, -7, 4, Math.PI * 0.5, Math.PI * 1.5); c.stroke();
+        c.beginPath(); c.arc(11, -7, 4, -Math.PI * 0.5, Math.PI * 0.5); c.stroke();
+        break;
+      case 'B1':
+        c.fillStyle = '#d33f32';
+        c.beginPath(); c.arc(0, -3, 12, 0, Math.PI * 2); c.fill();
+        c.beginPath(); c.arc(10, 1, 6, 0, Math.PI * 2); c.fill();
+        c.fillStyle = '#f7ede2'; roundRect(c, -9, 7, 18, 7, 2); c.fill();
+        break;
+      case 'B2':
+        c.strokeStyle = '#4a5568'; c.lineWidth = 2.5;
+        c.beginPath(); c.moveTo(-4, -15); c.lineTo(-4, 15); c.moveTo(-11, 15); c.lineTo(3, 15); c.moveTo(-4, -13); c.lineTo(7, -13); c.stroke();
+        c.fillStyle = '#9be0f7'; roundRect(c, 2, -10, 11, 16, 4); c.fill();
+        c.strokeStyle = '#3b829e'; c.lineWidth = 1.4; c.stroke();
+        c.fillStyle = '#e53e3e'; c.fillRect(6.5, -5, 2, 6); c.fillRect(4.5, -3, 6, 2);
+        break;
+      case 'B3':
+        c.strokeStyle = '#2d5fa8'; c.lineWidth = 4;
+        c.beginPath(); c.moveTo(-9, -15); c.lineTo(-2, -3); c.moveTo(9, -15); c.lineTo(2, -3); c.stroke();
+        c.fillStyle = '#d48a4f'; c.beginPath(); c.arc(0, 4, 12, 0, Math.PI * 2); c.fill();
+        c.strokeStyle = '#8a4c1d'; c.lineWidth = 2; c.stroke();
+        c.fillStyle = '#fff0d4'; c.font = 'bold 9px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+        c.fillText('銅', 0, 4.5);
+        break;
+      case 'C1':
+        c.fillStyle = '#c46a3c';
+        c.beginPath(); c.moveTo(-10, 2); c.lineTo(10, 2); c.lineTo(7, 14); c.lineTo(-7, 14); c.closePath(); c.fill();
+        c.fillStyle = '#2e8f53';
+        roundRect(c, -6, -13, 12, 17, 6); c.fill();
+        roundRect(c, -12, -8, 7, 5, 2.5); c.fill();
+        roundRect(c, 5, -6, 7, 5, 2.5); c.fill();
+        c.fillStyle = '#f48fb1'; c.beginPath(); c.arc(0, -14, 3.5, 0, Math.PI * 2); c.fill();
+        break;
+      case 'C2':
+        c.fillStyle = '#754624'; c.beginPath(); c.arc(-5, 3, 9, 0, Math.PI * 2); c.fill();
+        c.fillStyle = '#e0892c'; c.beginPath(); c.ellipse(8, -2, 8, 5, -0.6, 0, Math.PI * 2); c.fill();
+        c.fillStyle = '#3da35d'; c.beginPath(); c.ellipse(3, -10, 9, 4, 0.35, 0, Math.PI * 2); c.fill();
+        break;
+      case 'C3':
+        c.fillStyle = '#3b414c'; roundRect(c, -13, -7, 26, 15, 3); c.fill();
+        c.fillStyle = '#ff9a3c'; c.beginPath(); c.arc(10, -10, 4, 0, Math.PI * 2); c.fill();
+        c.fillStyle = '#ffe58f'; c.beginPath(); c.arc(10, -10, 2, 0, Math.PI * 2); c.fill();
+        break;
+      case 'C4':
+        c.fillStyle = '#8b867d';
+        c.beginPath(); c.moveTo(-11, 14); c.lineTo(-10, -8); c.quadraticCurveTo(0, -17, 10, -8); c.lineTo(11, 14); c.closePath();
+        c.fill(); c.strokeStyle = '#e8c166'; c.lineWidth = 1.6; c.stroke();
+        c.fillStyle = '#fae6a8'; c.font = 'bold 10px serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+        c.fillText('勇', 0, 2);
+        break;
+    }
+    c.restore();
+  }
+
+  function drawPlayer(c, t) {
+    const { x, y, facing, walkPhase, moving } = player;
+    const bob = moving ? Math.abs(Math.sin(walkPhase)) * 4 : Math.sin(t * 2.5) * 1.4;
+    const legSwing = moving ? Math.sin(walkPhase) * 6 : 0;
+
+    c.fillStyle = 'rgba(26, 12, 4, 0.34)';
+    c.beginPath(); c.ellipse(x, y + 16, 18, 8.5, 0, 0, Math.PI * 2); c.fill();
+    c.save(); c.translate(x, y - bob);
+    c.fillStyle = '#3d2c1e';
+    roundRect(c, -9 + legSwing * 0.6, 5, 7, 13, 3); c.fill();
+    roundRect(c, 2 - legSwing * 0.6, 5, 7, 13, 3); c.fill();
+    c.fillStyle = '#2d5c4c'; roundRect(c, -13, -13, 26, 22, 8); c.fill();
+    c.strokeStyle = '#e0b357'; c.lineWidth = 1.6; c.stroke();
+    c.fillStyle = '#c84b3e'; roundRect(c, -10, -14, 20, 6, 3); c.fill();
+    c.fillStyle = '#fde0c2'; c.beginPath(); c.arc(0, -22, 11.5, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#2b1b10';
+    c.beginPath(); c.arc(-3.5 + facing * 1.5, -22, 1.8, 0, Math.PI * 2); c.arc(3.5 + facing * 1.5, -22, 1.8, 0, Math.PI * 2); c.fill();
+    c.fillStyle = 'rgba(235, 115, 105, 0.38)';
+    c.beginPath(); c.ellipse(-6 + facing * 1.5, -19, 2.5, 1.5, 0, 0, Math.PI * 2); c.ellipse(6 + facing * 1.5, -19, 2.5, 1.5, 0, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#8b5426'; c.beginPath(); c.ellipse(0, -31, 14, 5, 0, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#a86730'; c.beginPath(); c.arc(0, -31, 9.5, Math.PI, 0); c.fill();
+    c.fillStyle = '#f2c967'; c.fillRect(-9.5, -32.5, 19, 2.5);
+
+    const lx = facing * 16, ly = -4;
+    c.strokeStyle = '#5c3c1c'; c.lineWidth = 2;
+    c.beginPath(); c.moveTo(facing * 11, -8); c.lineTo(lx, ly - 6); c.stroke();
+    const lg = c.createRadialGradient(lx, ly, 2, lx, ly, 24);
+    lg.addColorStop(0, 'rgba(255, 242, 175, 0.95)');
+    lg.addColorStop(0.45, 'rgba(255, 200, 90, 0.4)');
+    lg.addColorStop(1, 'rgba(255, 180, 60, 0)');
+    c.fillStyle = lg; c.beginPath(); c.arc(lx, ly, 24, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#3d2a16'; c.fillRect(lx - 4, ly - 6, 8, 2);
+    c.fillStyle = '#fff3b0'; roundRect(c, lx - 3.5, ly - 4, 7, 8, 2); c.fill();
+    c.fillStyle = '#3d2a16'; c.fillRect(lx - 4.5, ly + 4, 9, 2);
+    c.restore();
+  }
+
+  /* =========================================================
+     9. COLLISION, MOVEMENT & PROXIMITY (Exhibits + Portals)
+  ========================================================= */
+  function clampAndResolveObstacles(nx, ny) {
+    const r = player.r;
+    let x = Math.max(FLOOR_BOUNDS.left + r, Math.min(FLOOR_BOUNDS.right - r, nx));
+    let y = Math.max(FLOOR_BOUNDS.top + r, Math.min(FLOOR_BOUNDS.bottom - r, ny));
+    for (const o of OBSTACLES) {
+      const closestX = Math.max(o.x, Math.min(x, o.x + o.w));
+      const closestY = Math.max(o.y, Math.min(y, o.y + o.h));
+      const dx = x - closestX;
+      const dy = y - closestY;
+      const distSq = dx * dx + dy * dy;
+      if (distSq < r * r) {
+        if (distSq > 0.0001) {
+          const dist = Math.sqrt(distSq);
+          x += (dx / dist) * (r - dist);
+          y += (dy / dist) * (r - dist);
+        } else {
+          const dl = Math.abs(x - o.x), dr = Math.abs(o.x + o.w - x);
+          const dt = Math.abs(y - o.y), db = Math.abs(o.y + o.h - y);
+          const m = Math.min(dl, dr, dt, db);
+          if (m === dl) x = o.x - r; else if (m === dr) x = o.x + o.w + r;
+          else if (m === dt) y = o.y - r; else y = o.y + o.h + r;
+        }
+      }
+    }
+    return { x, y };
+  }
+
+  function distToRect(px, py, r) {
+    const cx = Math.max(r.x, Math.min(px, r.x + r.w));
+    const cy = Math.max(r.y, Math.min(py, r.y + r.h));
+    return Math.hypot(px - cx, py - cy);
+  }
+
+  function updateMovement(dt) {
+    if (!started || modalOpen) {
+      player.moving = false;
+      return;
+    }
+
+    let dx = 0, dy = 0;
+    if (keys.has('ArrowLeft') || keys.has('KeyA')) dx -= 1;
+    if (keys.has('ArrowRight') || keys.has('KeyD')) dx += 1;
+    if (keys.has('ArrowUp') || keys.has('KeyW')) dy -= 1;
+    if (keys.has('ArrowDown') || keys.has('KeyS')) dy += 1;
+    if (joyVec.active) { dx += joyVec.x; dy += joyVec.y; }
+
+    const len = Math.hypot(dx, dy);
+    if (len > 0.08) {
+      const mag = Math.min(1, len);
+      dx = (dx / len) * mag; dy = (dy / len) * mag;
+      player.moving = true;
+      if (Math.abs(dx) > 0.1) player.facing = dx >= 0 ? 1 : -1;
+      player.walkPhase += dt * 11 * mag;
+      const res = clampAndResolveObstacles(player.x + dx * player.speed * dt, player.y + dy * player.speed * dt);
+      player.x = res.x; player.y = res.y;
+      sfx.step();
+    } else {
+      player.moving = false;
+    }
+
+    // Closest unsolved exhibit
+    let bestItem = null, bestItemDist = 76;
+    for (const it of items) {
+      if (it.solved) continue;
+      const d = Math.hypot(player.x - it.x, player.y - it.y);
+      if (d < bestItemDist) { bestItemDist = d; bestItem = it; }
+    }
+    nearObjectId = bestItem ? bestItem.q.id : null;
+
+    // Closest Otherworld obstacle portal
+    let bestPortal = null, bestPortalDist = 56;
+    for (const o of OBSTACLES) {
+      const d = distToRect(player.x, player.y, o);
+      if (d < bestPortalDist) { bestPortalDist = d; bestPortal = o; }
+    }
+    nearPortalId = bestPortal ? bestPortal.id : null;
+
+    if (bestItem) {
+      interactBtn.classList.remove('portal-mode');
+      interactBtn.textContent = `✨ 檢視「${bestItem.q.itemName}」`;
+      interactBtn.classList.add('show');
+    } else if (bestPortal) {
+      interactBtn.classList.add('portal-mode');
+      interactBtn.textContent = `🌀 ${bestPortal.portalLabel}`;
+      interactBtn.classList.add('show');
+    } else {
+      interactBtn.classList.remove('show', 'portal-mode');
+    }
+  }
+
+  /* =========================================================
+     10. PARTICLES, FLYING PUZZLES & MAIN RENDER LOOP
+  ========================================================= */
+  function spawnBurst(x, y, color, count = 18) {
+    for (let i = 0; i < count; i++) {
+      const a = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
+      const spd = 70 + Math.random() * 140;
+      burstParticles.push({
+        x, y, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd - 35,
+        r: 2.5 + Math.random() * 3.5, life: 0.55 + Math.random() * 0.45, color
+      });
+    }
+  }
+
+  function spawnFlyingPuzzle(fromX, fromY, branch) {
+    flyingPuzzles.push({
+      sx: fromX, sy: fromY, tx: WORLD_W - 140, ty: 52, t: 0, dur: 0.92,
+      color: BRANCH_COLORS[branch].main, light: BRANCH_COLORS[branch].light
+    });
+  }
+
+  function updateEffects(dt) {
+    for (const m of dustMotes) {
+      m.x += m.vx * dt; m.y += m.vy * dt; m.phase += dt * 1.4;
+      if (m.y < 80) { m.y = WORLD_H - 46; m.x = 60 + Math.random() * (WORLD_W - 120); }
+      if (m.x < 40) m.x = WORLD_W - 40;
+      if (m.x > WORLD_W - 40) m.x = 40;
+    }
+    for (let i = burstParticles.length - 1; i >= 0; i--) {
+      const p = burstParticles[i]; p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 180 * dt;
+      if (p.life <= 0) burstParticles.splice(i, 1);
+    }
+    for (let i = flyingPuzzles.length - 1; i >= 0; i--) {
+      const fp = flyingPuzzles[i]; fp.t += dt / fp.dur;
+      if (fp.t >= 1) {
+        flyingPuzzles.splice(i, 1);
+        sfx.puzzleArrive();
+        updateHUD(true);
+        checkAllCompleted();
+      }
+    }
+  }
+
+  let lastTs = 0;
+  function renderFrame(ts) {
+    const dt = Math.min(0.05, (ts - lastTs) / 1000 || 0.016);
+    lastTs = ts;
+    const t = ts / 1000;
+
+    updateMovement(dt);
+    updateEffects(dt);
+
+    ctx.drawImage(bgCache, 0, 0);
+
+    const sunGrad = ctx.createRadialGradient(WORLD_W / 2, 160, 40, WORLD_W / 2, 320, 560);
+    sunGrad.addColorStop(0, 'rgba(255, 232, 165, 0.16)');
+    sunGrad.addColorStop(1, 'rgba(255, 210, 120, 0)');
+    ctx.fillStyle = sunGrad; ctx.fillRect(0, 112, WORLD_W, WORLD_H - 112);
+
+    drawObstacleChess(ctx, OBSTACLES[0], t);
+    drawObstacleBoxing(ctx, OBSTACLES[1], t);
+    drawObstacleGreenhouse(ctx, OBSTACLES[2], t);
+    drawObstacleAnvil(ctx, OBSTACLES[3], t);
+
+    for (const it of items) {
+      const pulse = 0.5 + 0.5 * Math.sin(t * 3.2 + it.pulseOffset);
+      const isNear = !it.solved && nearObjectId === it.q.id;
+      const bc = BRANCH_COLORS[it.q.branch];
+      ctx.save(); ctx.translate(it.x, it.y);
+      if (!it.solved) {
+        const haloR = 34 + pulse * 10 + (isNear ? 8 : 0);
+        const hg = ctx.createRadialGradient(0, 0, 8, 0, 0, haloR);
+        hg.addColorStop(0, 'rgba(255, 224, 115, 0.72)');
+        hg.addColorStop(0.55, bc.glow);
+        hg.addColorStop(1, 'rgba(255, 200, 80, 0)');
+        ctx.fillStyle = hg; ctx.beginPath(); ctx.arc(0, 0, haloR, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = isNear ? '#fff4b8' : `rgba(255, 220, 110, ${0.45 + pulse * 0.45})`;
+        ctx.lineWidth = isNear ? 3 : 2;
+        ctx.beginPath(); ctx.arc(0, 0, 26 + pulse * 4, 0, Math.PI * 2); ctx.stroke();
+        ctx.fillStyle = 'rgba(255, 246, 220, 0.92)'; ctx.strokeStyle = bc.main; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(0, 0, 22, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        drawItemIcon(ctx, it.q.id, 0, 0);
+        ctx.fillStyle = bc.main; roundRect(ctx, -15, -34, 30, 15, 7); ctx.fill();
+        ctx.fillStyle = '#fff'; ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(it.q.id, 0, -26.2);
+        if (isNear) {
+          ctx.font = 'bold 12px "Noto Sans TC", "Microsoft JhengHei", sans-serif';
+          const lw = ctx.measureText(it.q.itemName).width + 16;
+          ctx.fillStyle = 'rgba(38, 24, 12, 0.92)'; ctx.strokeStyle = '#f8d87d'; ctx.lineWidth = 1.5;
+          roundRect(ctx, -lw / 2, 26, lw, 22, 11); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#ffefbf'; ctx.fillText(it.q.itemName, 0, 37.5);
+        }
+      } else {
+        ctx.fillStyle = 'rgba(222, 232, 218, 0.72)'; ctx.strokeStyle = '#3a9964'; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.arc(0, 0, 20, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.globalAlpha = 0.52; drawItemIcon(ctx, it.q.id, 0, 0); ctx.globalAlpha = 1;
+        ctx.fillStyle = '#2e8b57'; ctx.strokeStyle = '#e7ffef'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(14, -14, 11, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.6; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+        ctx.beginPath(); ctx.moveTo(9, -14); ctx.lineTo(13, -10); ctx.lineTo(19, -18); ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    const plg = ctx.createRadialGradient(player.x, player.y, 12, player.x, player.y, 132);
+    plg.addColorStop(0, 'rgba(255, 226, 138, 0.30)');
+    plg.addColorStop(0.5, 'rgba(255, 205, 105, 0.10)');
+    plg.addColorStop(1, 'rgba(255, 195, 80, 0)');
+    ctx.fillStyle = plg; ctx.beginPath(); ctx.arc(player.x, player.y, 132, 0, Math.PI * 2); ctx.fill();
+    drawPlayer(ctx, t);
+
+    for (const m of dustMotes) {
+      const a = m.alpha * (0.65 + 0.35 * Math.sin(m.phase));
+      ctx.fillStyle = `rgba(255, 232, 152, ${a.toFixed(3)})`;
+      ctx.beginPath(); ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2); ctx.fill();
+    }
+
+    for (const p of burstParticles) {
+      ctx.globalAlpha = Math.max(0, p.life);
+      ctx.fillStyle = p.color; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    for (const fp of flyingPuzzles) {
+      const ease = 1 - Math.pow(1 - fp.t, 3);
+      const ctrlX = (fp.sx + fp.tx) / 2 - 40, ctrlY = Math.min(fp.sy, fp.ty) - 120;
+      const fx = (1 - ease) * (1 - ease) * fp.sx + 2 * (1 - ease) * ease * ctrlX + ease * ease * fp.tx;
+      const fy = (1 - ease) * (1 - ease) * fp.sy + 2 * (1 - ease) * ease * ctrlY + ease * ease * fp.ty;
+      ctx.save(); ctx.translate(fx, fy); ctx.rotate(ease * Math.PI * 2); ctx.scale(1.15 - ease * 0.45, 1.15 - ease * 0.45);
+      const g = ctx.createRadialGradient(0, 0, 4, 0, 0, 26); g.addColorStop(0, fp.light); g.addColorStop(1, 'rgba(255, 220, 120, 0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, 26, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = fp.color; ctx.strokeStyle = '#fff3c4'; ctx.lineWidth = 2;
+      roundRect(ctx, -12, -12, 24, 24, 5); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#fff'; ctx.font = 'bold 14px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('🧩', 0, 1); ctx.restore();
+    }
+
+    const vig = ctx.createRadialGradient(WORLD_W / 2, WORLD_H / 2, WORLD_H * 0.42, WORLD_W / 2, WORLD_H / 2, WORLD_W * 0.66);
+    vig.addColorStop(0, 'rgba(24, 14, 6, 0)');
+    vig.addColorStop(1, 'rgba(24, 14, 6, 0.42)');
+    ctx.fillStyle = vig; ctx.fillRect(0, 0, WORLD_W, WORLD_H);
+
+    // Update active Otherworld mini-game canvas
+    if (currentRealm) {
+      updateAndDrawRealm(dt, t);
+    }
+
+    requestAnimationFrame(renderFrame);
+  }
+
+  /* =========================================================
+     11. QUESTION MODAL (Randomized Options + Passage on Wrong!)
+  ========================================================= */
+  const qBranchBadge = document.getElementById('qBranchBadge');
+  const qLevelBadge = document.getElementById('qLevelBadge');
+  const qTitle = document.getElementById('qTitle');
+  const qText = document.getElementById('qText');
+  const bonusRow = document.getElementById('bonusRow');
+  const bonusBtn = document.getElementById('bonusBtn');
+  const bonusBox = document.getElementById('bonusBox');
+  const optionsList = document.getElementById('optionsList');
+  const feedbackBox = document.getElementById('feedbackBox');
+  const passageBox = document.getElementById('passageBox');
+  const passageText = document.getElementById('passageText');
+
+  function openQuestion(id) {
+    const item = items.find(it => it.q.id === id);
+    if (!item || item.solved) return;
+
+    sfx.unlock();
+    sfx.openModal();
+    activeQuestionId = id;
+    modalOpen = true;
+    const q = item.q;
+
+    qBranchBadge.className = `badge badge-${q.branch}`;
+    qBranchBadge.textContent = `支線 ${q.branch} ・ ${q.id}`;
+    qLevelBadge.textContent = q.level;
+    qTitle.textContent = `🔎 ${q.itemName}`;
+    qText.textContent = q.question;
+
+    // Shuffle options freshly every time a question is opened!
+    activeDisplayedOptions = shuffle(q.options.map((text, origIdx) => ({ text, origIdx })));
+
+    bonusBox.classList.remove('show'); bonusBox.textContent = '';
+    if (q.bonusItem && inventory.has(q.bonusItem)) {
+      const meta = ITEM_META[q.bonusItem];
+      bonusRow.style.display = 'block';
+      const alreadyUsed = usedBonusSet.has(q.id);
+      bonusBtn.disabled = alreadyUsed;
+      bonusBtn.textContent = alreadyUsed
+        ? `${meta.icon} 已使用「${q.bonusItem}」`
+        : `${meta.icon} 使用 [${q.bonusItem}] 獲得提示`;
+      if (alreadyUsed) { bonusBox.textContent = q.bonusEffect; bonusBox.classList.add('show'); }
+      bonusBtn.onclick = () => {
+        if (usedBonusSet.has(q.id)) return;
+        usedBonusSet.add(q.id);
+        sfx.useBonus();
+        bonusBtn.disabled = true;
+        bonusBtn.textContent = `${meta.icon} 已使用「${q.bonusItem}」`;
+        bonusBox.textContent = q.bonusEffect;
+        bonusBox.classList.add('show');
+
+        // Guarantee RED FILTER strictly eliminates a wrong option (origIdx !== q.answerIndex)
+        if (q.bonusItem === '紅色濾鏡片') {
+          const wrongPos = activeDisplayedOptions
+            .map((opt, displayIdx) => ({ displayIdx, origIdx: opt.origIdx }))
+            .filter(o => o.origIdx !== q.answerIndex);
+          const pick = wrongPos[Math.floor(Math.random() * wrongPos.length)];
+          eliminatedOrigMap[q.id] = pick.origIdx;
+          const btn = optionsList.querySelector(`[data-display="${pick.displayIdx}"]`);
+          if (btn) { btn.classList.add('eliminated'); btn.disabled = true; }
+        }
+      };
+    } else {
+      bonusRow.style.display = 'none';
+    }
+
+    const letters = ['A', 'B', 'C', 'D'];
+    optionsList.innerHTML = '';
+    const elimOrig = eliminatedOrigMap[q.id];
+
+    activeDisplayedOptions.forEach((opt, displayIdx) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'opt-btn';
+      btn.dataset.display = String(displayIdx);
+      btn.dataset.orig = String(opt.origIdx);
+      btn.innerHTML = `<span class="opt-letter">${letters[displayIdx]}</span><span>${opt.text}</span>`;
+
+      if (elimOrig !== undefined && opt.origIdx === elimOrig && opt.origIdx !== q.answerIndex) {
+        btn.classList.add('eliminated');
+        btn.disabled = true;
+      }
+
+      btn.addEventListener('click', () => handleAnswer(item, opt.origIdx, btn));
+      optionsList.appendChild(btn);
+    });
+
+    feedbackBox.className = 'feedback-box'; feedbackBox.textContent = '';
+    passageBox.classList.remove('show'); passageText.textContent = '';
+    questionOverlay.classList.remove('hidden');
+  }
+
+  function handleAnswer(item, origIdx, btn) {
+    const q = item.q;
+    if (btn.disabled || item.solved) return;
+    sfx.unlock();
+
+    if (origIdx === q.answerIndex) {
+      btn.classList.add('correct');
+      Array.from(optionsList.querySelectorAll('button')).forEach(b => b.disabled = true);
+      sfx.correct();
+
+      item.solved = true;
+      solvedSet.add(q.id);
+      passageBox.classList.remove('show');
+
+      let rewardMsg = '';
+      if (q.rewardItem && !inventory.has(q.rewardItem)) {
+        inventory.add(q.rewardItem);
+        renderInventory(q.rewardItem);
+        setTimeout(() => sfx.gainItem(), 220);
+        rewardMsg = ` 並獲得新道具「${ITEM_META[q.rewardItem].icon} ${q.rewardItem}」！`;
+      }
+
+      feedbackBox.className = 'feedback-box show success';
+      feedbackBox.textContent = `🎉 答對了！太棒了，成功解開「${q.itemName}」獲得勇氣拼圖！${rewardMsg}`;
+      spawnBurst(item.x, item.y, BRANCH_COLORS[q.branch].light, 22);
+      spawnFlyingPuzzle(item.x, item.y, q.branch);
+
+      setTimeout(() => {
+        closeQuestion();
+        if (rewardMsg) showToast(`✨ 獲得道具：${ITEM_META[q.rewardItem].icon} ${q.rewardItem}（點擊下方背包查看用途）`, 3200);
+      }, q.rewardItem ? 1150 : 820);
+    } else {
+      // Wrong: NEVER reveal or highlight the correct answer! Show hint + passage excerpt
+      btn.classList.remove('wrong');
+      void btn.offsetWidth;
+      btn.classList.add('wrong');
+      sfx.wrong();
+
+      feedbackBox.className = 'feedback-box show warn';
+      feedbackBox.textContent = `💛 這個答案還不對喔，別氣餒！小提示：${q.hint}`;
+      passageText.textContent = PASSAGES[q.id] || q.hint;
+      passageBox.classList.add('show');
+    }
+  }
+
+  function closeQuestion() {
+    questionOverlay.classList.add('hidden');
+    modalOpen = false;
+    activeQuestionId = null;
+  }
+
+  document.getElementById('qCloseBtn').addEventListener('click', closeQuestion);
+  questionOverlay.addEventListener('click', (e) => {
+    if (e.target === questionOverlay && !items.find(it => it.q.id === activeQuestionId && it.solved)) {
+      closeQuestion();
+    }
+  });
+
+  /* =========================================================
+     12. FOUR OTHERWORLD MINI-REALMS (異世界互動體驗)
+  ========================================================= */
+  const realmCanvas = document.getElementById('realmCanvas');
+  const rctx = realmCanvas.getContext('2d');
+  const realmTitle = document.getElementById('realmTitle');
+  const realmProgress = document.getElementById('realmProgress');
+  const realmStory = document.getElementById('realmStory');
+  const realmControls = document.getElementById('realmControls');
+  const plantBtns = document.getElementById('plantBtns');
+
+  // --- Realm 1: Authentic 9x10 Xiangqi Spectator State (100% Legal Rules & Checkmate) ---
+  const CHESS_STEPS = [
+    { from: [4, 6], to: [4, 5], piece: '兵', side: 'red', caption: '【第 1 步】紅方「兵五進一」吃掉黑卒，搶占中路！（兵未過河前只能向前走一格）' },
+    { from: [7, 2], to: [7, 7], piece: '炮', side: 'blk', caption: '【第 2 步】黑方「炮八進五」壓制紅方底線，局面一時相當緊張！' },
+    { from: [3, 4], to: [2, 2], piece: '馬', side: 'red', caption: '【第 3 步】紅方沉著冷靜，跳出「馬七進八」直指黑宮！（馬走日字，無蹩馬腿）' },
+    { from: [6, 2], to: [6, 5], piece: '車', side: 'blk', caption: '【第 4 步】黑方「車七進三」前來牽制，雙方攻防激烈！' },
+    { from: [1, 8], to: [1, 0], piece: '車', side: 'red', caption: '【第 5 步】紅方抓住機會「車八進八」直線衝到黑方底線！（車走直線無阻擋）' },
+    { from: [7, 7], to: [3, 7], piece: '炮', side: 'blk', caption: '【第 6 步】黑方「炮八平四」橫移防守，可惜中間少了炮架，無法化解危機。' },
+    { from: [1, 0], to: [3, 0], piece: '車', side: 'red', caption: '【第 7 步】紅方「車八平六」吃士將軍！紅馬守住 (3,0) 與 (4,1)，正式絕殺獲勝！' }
+  ];
+
+  let chessState = {
+    stepIdx: 0,
+    autoPlay: true,
+    timer: 0,
+    pieces: [],
+    lastMove: null,
+    flash: 0
+  };
+
+  function resetChessRealm() {
+    chessState.stepIdx = 0;
+    chessState.autoPlay = true;
+    chessState.timer = 1.0;
+    chessState.lastMove = null;
+    chessState.flash = 0;
+    // Authentic 9 files (0..8) x 10 ranks (0..9)
+    // File 4 is blocked by 卒(4,5) and 兵(4,6) -> no flying general (王不見王)
+    chessState.pieces = [
+      { col: 4, row: 0, ch: '將', side: 'blk' },
+      { col: 3, row: 0, ch: '士', side: 'blk' },
+      { col: 5, row: 0, ch: '士', side: 'blk' },
+      { col: 6, row: 2, ch: '車', side: 'blk' },
+      { col: 7, row: 2, ch: '炮', side: 'blk' },
+      { col: 4, row: 5, ch: '卒', side: 'blk' },
+      { col: 4, row: 9, ch: '帥', side: 'red' },
+      { col: 3, row: 9, ch: '仕', side: 'red' },
+      { col: 1, row: 8, ch: '車', side: 'red' },
+      { col: 3, row: 4, ch: '馬', side: 'red' },
+      { col: 4, row: 6, ch: '兵', side: 'red' }
+    ];
+    updateChessUI();
+  }
+
+  function advanceChessStep() {
+    if (chessState.stepIdx >= CHESS_STEPS.length) return;
+    const mv = CHESS_STEPS[chessState.stepIdx];
+    const p = chessState.pieces.find(pc => pc.col === mv.from[0] && pc.row === mv.from[1])
+           || chessState.pieces.find(pc => pc.ch === mv.piece && pc.side === mv.side);
+    if (p) {
+      // Properly remove any captured opposing piece on target square
+      chessState.pieces = chessState.pieces.filter(pc => !(pc !== p && pc.col === mv.to[0] && pc.row === mv.to[1]));
+      p.col = mv.to[0];
+      p.row = mv.to[1];
+      chessState.lastMove = mv;
+      chessState.flash = 1.0;
+      sfx.chessClack();
+    }
+    chessState.stepIdx++;
+    if (chessState.stepIdx >= CHESS_STEPS.length) {
+      chessState.autoPlay = false;
+      portalDone.add('chess');
+      updateHUD(true);
+      sfx.correct();
+    }
+    updateChessUI();
+  }
+
+  function updateChessUI() {
+    realmProgress.textContent = `觀戰進度：${chessState.stepIdx} / ${CHESS_STEPS.length}`;
+    if (chessState.stepIdx === 0) {
+      realmStory.textContent = '歡迎來到象棋對弈異世界！你正以第三人稱視角觀賞〈朵樂盃〉的精彩棋局對戰。';
+    } else {
+      realmStory.textContent = CHESS_STEPS[chessState.stepIdx - 1].caption;
+    }
+    const done = chessState.stepIdx >= CHESS_STEPS.length;
+    realmControls.innerHTML = `
+      <button class="secondary-btn" id="chessToggleBtn">${chessState.autoPlay ? '⏸ 暫停觀戰' : '▶ 繼續觀戰'}</button>
+      <button class="secondary-btn" id="chessNextBtn" ${done ? 'disabled' : ''}>下一步棋 ⏭</button>
+      <button class="secondary-btn" id="chessReplayBtn">↻ 重看對局</button>
+      <button class="primary-btn" id="realmBackBtn">${done ? '🎉 返回展覽館' : '返回展覽館'}</button>
+    `;
+    document.getElementById('chessToggleBtn').onclick = () => {
+      chessState.autoPlay = !chessState.autoPlay;
+      updateChessUI();
+    };
+    document.getElementById('chessNextBtn').onclick = () => {
+      chessState.autoPlay = false;
+      advanceChessStep();
+    };
+    document.getElementById('chessReplayBtn').onclick = resetChessRealm;
+    document.getElementById('realmBackBtn').onclick = closeRealm;
+  }
+
+  // --- Realm 2: Plant Conservatory State ---
+  const PLANTS = [
+    {
+      id: 'cactus', name: '🌵 仙人掌', x: 160, y: 245,
+      text: '【仙人掌】住在高溫又缺水的沙漠裡。它演化出「肥厚的莖」用來儲存水分，並把葉子變成「針刺狀」減少水分蒸發，即使烈日當空也能挺拔生長！'
+    },
+    {
+      id: 'deciduous', name: '🍂 落葉樹', x: 390, y: 225,
+      text: '【落葉樹】秋冬季節氣候寒冷、水分較少。它會聰明地讓樹葉掉落，減少能量與水分消耗，把養分默默存起來，等春天暖和時再重新發芽開花！'
+    },
+    {
+      id: 'coconut', name: '🥥 椰子樹', x: 620, y: 235,
+      text: '【椰子樹】為了把種子傳播到遠方，椰子演化出厚實的外皮保護內部不怕海水腐爛，能隨潮水漂流到新的海岸落地生根！'
+    }
+  ];
+  let plantObserved = new Set();
+  let activePlantId = null;
+
+  function resetGreenhouseRealm() {
+    plantObserved.clear();
+    activePlantId = null;
+    updateGreenhouseUI();
+  }
+
+  function observePlant(pid) {
+    const p = PLANTS.find(x => x.id === pid);
+    if (!p) return;
+    activePlantId = pid;
+    const isNew = !plantObserved.has(pid);
+    plantObserved.add(pid);
+    if (isNew) sfx.gainItem(); else sfx.openModal();
+    if (plantObserved.size === PLANTS.length) {
+      portalDone.add('greenhouse');
+      updateHUD(true);
+    }
+    updateGreenhouseUI();
+  }
+
+  function updateGreenhouseUI() {
+    const done = plantObserved.size === PLANTS.length;
+    realmProgress.textContent = `觀察進度：${plantObserved.size} / ${PLANTS.length}`;
+    if (!activePlantId) {
+      realmStory.textContent = '請點擊下方的植物按鈕（或直接點擊畫面中的植物），觀察並了解三種植物的逆境生存本領！';
+    } else {
+      const p = PLANTS.find(x => x.id === activePlantId);
+      realmStory.textContent = p.text;
+    }
+    plantBtns.style.display = 'flex';
+    plantBtns.innerHTML = PLANTS.map(p => {
+      const ok = plantObserved.has(p.id);
+      return `<button class="plant-btn ${ok ? 'done' : ''}" data-pid="${p.id}">${ok ? '✅ ' : ''}${p.name}</button>`;
+    }).join('');
+    plantBtns.querySelectorAll('button').forEach(b => {
+      b.onclick = () => observePlant(b.dataset.pid);
+    });
+    realmControls.innerHTML = `
+      <button class="primary-btn" id="realmBackBtn" ${done ? '' : 'disabled'}>
+        ${done ? '🎉 已完成觀察！回到原來的密室' : `再觀察 ${PLANTS.length - plantObserved.size} 種植物即可返回`}
+      </button>
+    `;
+    document.getElementById('realmBackBtn').onclick = () => { if (done) closeRealm(); };
+  }
+
+  // --- Realm 3: Boxing Crosshair Challenge State ---
+  let boxingState = {
+    cx: 390, cy: 200, // crosshair
+    tx: 390, ty: 185, // moving target ring
+    tPhase: 0,
+    hits: 0,
+    goal: 5,
+    bagRecoil: 0,
+    flash: 0,
+    hitText: '',
+    hitTextTimer: 0,
+    sparks: []
+  };
+
+  function resetBoxingRealm() {
+    boxingState = {
+      cx: 390, cy: 200, tx: 390, ty: 185, tPhase: 0,
+      hits: 0, goal: 5, bagRecoil: 0, flash: 0,
+      hitText: '', hitTextTimer: 0, sparks: []
+    };
+    updateBoxingUI();
+  }
+
+  function triggerPunch() {
+    if (currentRealm !== 'boxing' || boxingState.hits >= boxingState.goal) return;
+    const d = Math.hypot(boxingState.cx - boxingState.tx, boxingState.cy - boxingState.ty);
+    if (d <= 62) {
+      boxingState.hits++;
+      boxingState.bagRecoil = 1.0;
+      boxingState.flash = 0.8;
+      sfx.punchHit();
+      const msgs = ['漂亮！', '不放棄！', '把挫折化為力量！', '愈挫愈勇！', 'KO 勇氣滿點！'];
+      boxingState.hitText = msgs[Math.min(boxingState.hits - 1, msgs.length - 1)];
+      boxingState.hitTextTimer = 1.0;
+      for (let i = 0; i < 16; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const s = 90 + Math.random() * 160;
+        boxingState.sparks.push({ x: boxingState.tx, y: boxingState.ty, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 0.55 });
+      }
+      if (boxingState.hits >= boxingState.goal) {
+        portalDone.add('boxing');
+        updateHUD(true);
+        sfx.victory();
+      }
+      updateBoxingUI();
+    } else {
+      sfx.punchMiss();
+      boxingState.hitText = '再瞄準一點！';
+      boxingState.hitTextTimer = 0.65;
+    }
+  }
+
+  function updateBoxingUI() {
+    const done = boxingState.hits >= boxingState.goal;
+    realmProgress.textContent = `擊中進度：${boxingState.hits} / ${boxingState.goal}`;
+    realmStory.textContent = done
+      ? '太熱血了！你像陳念琴一樣堅持揮拳到底，現在可以凱旋返回密室！'
+      : '用方向鍵／WASD（或直接拖曳畫面）移動紅色準心，瞄準沙包上的金色標靶按下「出拳！」擊中 5 次！';
+    realmControls.innerHTML = `
+      <button class="action-btn-red" id="punchBtn" ${done ? 'disabled' : ''}>🥊 出拳！(Space)</button>
+      <button class="primary-btn" id="realmBackBtn" ${done ? '' : 'disabled'}>
+        ${done ? '🎉 凱旋返回密室' : `還差 ${boxingState.goal - boxingState.hits} 拳`}
+      </button>
+    `;
+    document.getElementById('punchBtn').onclick = triggerPunch;
+    document.getElementById('realmBackBtn').onclick = () => { if (done) closeRealm(); };
+  }
+
+  // --- Realm 4: Blacksmith Forging Experience ---
+  const FORGE_STAGES = [
+    '把鐵塊放進火爐燒紅，就像人生遇見炙熱嚴酷的考驗。',
+    '第一鎚敲下！「接受挫折」雖然會痛，卻是鍛造的開始。',
+    '反覆敲擊淬鍊，鐵塊變得愈來愈結實，雜質一點一點飛散。',
+    '伽利略名言：「生命如鍛造的鐵塊，愈被敲打，愈能發出火花！」'
+  ];
+  let anvilState = {
+    strikes: 0,
+    goal: 4,
+    hammerAnim: 0, // 0 idle, >0 swinging
+    sparks: [],
+    flash: 0
+  };
+
+  function resetAnvilRealm() {
+    anvilState = { strikes: 0, goal: 4, hammerAnim: 0, sparks: [], flash: 0 };
+    updateAnvilUI();
+  }
+
+  function triggerForgeStrike() {
+    if (currentRealm !== 'anvil') return;
+    if (anvilState.hammerAnim > 0.25) return;
+    anvilState.hammerAnim = 1.0;
+    anvilState.flash = 0.9;
+    sfx.anvilClang();
+    for (let i = 0; i < 34; i++) {
+      const a = -Math.PI * 0.9 + Math.random() * Math.PI * 0.8;
+      const spd = 110 + Math.random() * 240;
+      anvilState.sparks.push({
+        x: 390, y: 245,
+        vx: Math.cos(a) * spd,
+        vy: Math.sin(a) * spd - 40,
+        r: 2 + Math.random() * 3.5,
+        life: 0.7 + Math.random() * 0.6,
+        hue: Math.random() > 0.4 ? '#ffe066' : '#ff8c24'
+      });
+    }
+    if (anvilState.strikes < anvilState.goal) {
+      anvilState.strikes++;
+      if (anvilState.strikes >= anvilState.goal) {
+        portalDone.add('anvil');
+        updateHUD(true);
+        setTimeout(() => sfx.correct(), 260);
+      }
+    }
+    updateAnvilUI();
+  }
+
+  function updateAnvilUI() {
+    const done = anvilState.strikes >= anvilState.goal;
+    realmProgress.textContent = `鍛造進度：${anvilState.strikes} / ${anvilState.goal}`;
+    realmStory.textContent = anvilState.strikes === 0
+      ? '歡迎來到打鐵鍛造異世界！點擊「⚒️ 敲擊打鐵！」（或按下空白鍵），親身體驗鐵塊愈敲打愈發光的過程。'
+      : FORGE_STAGES[Math.min(anvilState.strikes - 1, FORGE_STAGES.length - 1)];
+    realmControls.innerHTML = `
+      <button class="action-btn-red" id="forgeBtn">⚒️ ${done ? '再敲一鎚看火花！' : '敲擊打鐵！(Space)'}</button>
+      <button class="primary-btn" id="realmBackBtn" ${done ? '' : 'disabled'}>
+        ${done ? '🎉 帶著勇氣返回密室' : `還需敲打 ${anvilState.goal - anvilState.strikes} 次`}
+      </button>
+    `;
+    document.getElementById('forgeBtn').onclick = triggerForgeStrike;
+    document.getElementById('realmBackBtn').onclick = () => { if (done) closeRealm(); };
+  }
+
+  // Open / Close Otherworld Portal
+  function openRealm(id) {
+    sfx.unlock();
+    sfx.portalWhoosh();
+    sfx.setMode(id);
+    currentRealm = id;
+    modalOpen = true;
+    plantBtns.style.display = 'none';
+
+    if (id === 'chess') {
+      realmTitle.textContent = '♟️ 象棋對弈異世界（第三人稱觀戰）';
+      resetChessRealm();
+    } else if (id === 'greenhouse') {
+      realmTitle.textContent = '🌵 植物溫室異世界（互動觀察館）';
+      resetGreenhouseRealm();
+    } else if (id === 'boxing') {
+      realmTitle.textContent = '🥊 拳擊勇氣異世界（準心出拳挑戰）';
+      resetBoxingRealm();
+    } else if (id === 'anvil') {
+      realmTitle.textContent = '⚒️ 打鐵鍛造異世界（淬鍊火花體驗）';
+      resetAnvilRealm();
+    }
+    realmOverlay.classList.remove('hidden');
+  }
+
+  function closeRealm() {
+    realmOverlay.classList.add('hidden');
+    currentRealm = null;
+    modalOpen = false;
+    sfx.setMode('hall');
+    updateHUD();
+    checkAllCompleted();
+  }
+
+  document.getElementById('realmCloseBtn').addEventListener('click', closeRealm);
+
+  // Direct mouse/touch interaction on realmCanvas
+  realmCanvas.addEventListener('pointerdown', (e) => {
+    const rect = realmCanvas.getBoundingClientRect();
+    const rx = ((e.clientX - rect.left) / rect.width) * realmCanvas.width;
+    const ry = ((e.clientY - rect.top) / rect.height) * realmCanvas.height;
+
+    if (currentRealm === 'greenhouse') {
+      for (const p of PLANTS) {
+        if (Math.hypot(rx - p.x, ry - p.y) < 92) { observePlant(p.id); break; }
+      }
+    } else if (currentRealm === 'boxing') {
+      boxingState.cx = rx; boxingState.cy = ry;
+      triggerPunch();
+    } else if (currentRealm === 'anvil') {
+      triggerForgeStrike();
+    }
+  });
+
+  realmCanvas.addEventListener('pointermove', (e) => {
+    if (currentRealm !== 'boxing') return;
+    if (e.pointerType === 'mouse' || e.buttons > 0) {
+      const rect = realmCanvas.getBoundingClientRect();
+      boxingState.cx = ((e.clientX - rect.left) / rect.width) * realmCanvas.width;
+      boxingState.cy = ((e.clientY - rect.top) / rect.height) * realmCanvas.height;
+    }
+  });
+
+  // Render active Otherworld Canvas
+  function updateAndDrawRealm(dt, t) {
+    const c = rctx;
+    const W = realmCanvas.width;  // 780
+    const H = realmCanvas.height; // 400
+    c.clearRect(0, 0, W, H);
+
+    if (currentRealm === 'chess') {
+      // Auto-advance timer
+      if (chessState.autoPlay && chessState.stepIdx < CHESS_STEPS.length) {
+        chessState.timer -= dt;
+        if (chessState.timer <= 0) {
+          advanceChessStep();
+          chessState.timer = 2.6;
+        }
+      }
+      chessState.flash = Math.max(0, chessState.flash - dt * 1.6);
+
+      // Authentic 9x10 Xiangqi Board (8 file gaps x 9 rank gaps)
+      c.fillStyle = '#3d2514'; c.fillRect(0, 0, W, H);
+      const bx = 186, by = 14, bw = 408, bh = 372;
+      const g = c.createLinearGradient(bx, by, bx, by + bh);
+      g.addColorStop(0, '#2e7d5a'); g.addColorStop(1, '#1d553c');
+      c.fillStyle = g; roundRect(c, bx, by, bw, bh, 12); c.fill();
+      c.strokeStyle = '#e5be6b'; c.lineWidth = 4; c.stroke();
+
+      const cols = 8, rows = 9; // 9 vertical lines (0..8), 10 horizontal lines (0..9)
+      const gx = bx + 36, gy = by + 24, gw = bw - 72, gh = bh - 48;
+      const cw = gw / cols, rh = gh / rows;
+
+      c.strokeStyle = 'rgba(248, 226, 165, 0.72)'; c.lineWidth = 1.4;
+      // Horizontal rank lines (0..9)
+      for (let j = 0; j <= rows; j++) {
+        c.beginPath(); c.moveTo(gx, gy + j * rh); c.lineTo(gx + gw, gy + j * rh); c.stroke();
+      }
+      // Vertical file lines (outer files run full length; inner files break at river between row 4 & 5)
+      for (let i = 0; i <= cols; i++) {
+        const lx = gx + i * cw;
+        if (i === 0 || i === cols) {
+          c.beginPath(); c.moveTo(lx, gy); c.lineTo(lx, gy + gh); c.stroke();
+        } else {
+          c.beginPath(); c.moveTo(lx, gy); c.lineTo(lx, gy + 4 * rh); c.stroke();
+          c.beginPath(); c.moveTo(lx, gy + 5 * rh); c.lineTo(lx, gy + gh); c.stroke();
+        }
+      }
+
+      // Authentic Palace Diagonal X-lines (九宮格)
+      c.beginPath();
+      // Black palace (top: col 3..5, row 0..2)
+      c.moveTo(gx + 3 * cw, gy); c.lineTo(gx + 5 * cw, gy + 2 * rh);
+      c.moveTo(gx + 5 * cw, gy); c.lineTo(gx + 3 * cw, gy + 2 * rh);
+      // Red palace (bottom: col 3..5, row 7..9)
+      c.moveTo(gx + 3 * cw, gy + 7 * rh); c.lineTo(gx + 5 * cw, gy + 9 * rh);
+      c.moveTo(gx + 5 * cw, gy + 7 * rh); c.lineTo(gx + 3 * cw, gy + 9 * rh);
+      c.stroke();
+
+      // River text between row 4 and row 5
+      c.fillStyle = '#f8e2a5'; c.font = 'bold 17px "DFKai-SB", "BiauKai", serif';
+      c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.fillText('楚  河        漢  界', gx + gw / 2, gy + 4.5 * rh);
+
+      // Last move highlight
+      if (chessState.lastMove) {
+        const { from, to } = chessState.lastMove;
+        c.strokeStyle = `rgba(255, 225, 110, ${0.45 + chessState.flash * 0.45})`;
+        c.lineWidth = 2.5;
+        c.beginPath(); c.arc(gx + from[0] * cw, gy + from[1] * rh, 14, 0, Math.PI * 2); c.stroke();
+        c.fillStyle = 'rgba(255, 225, 110, 0.25)';
+        c.beginPath(); c.arc(gx + to[0] * cw, gy + to[1] * rh, 20, 0, Math.PI * 2); c.fill();
+      }
+
+      // Draw chess pieces (authentic size for 9x10 board)
+      for (const p of chessState.pieces) {
+        const px = gx + p.col * cw, py = gy + p.row * rh;
+        c.fillStyle = 'rgba(0,0,0,0.34)';
+        c.beginPath(); c.ellipse(px, py + 4, 15, 11, 0, 0, Math.PI * 2); c.fill();
+        c.fillStyle = '#f8ebd0';
+        c.strokeStyle = p.side === 'red' ? '#b82e24' : '#262421';
+        c.lineWidth = 2.2;
+        c.beginPath(); c.arc(px, py, 15, 0, Math.PI * 2); c.fill(); c.stroke();
+        c.fillStyle = p.side === 'red' ? '#b82e24' : '#22201d';
+        c.font = 'bold 15px "DFKai-SB", "BiauKai", serif';
+        c.fillText(p.ch, px, py + 1);
+      }
+
+      // Checkmate banner when final legal move completes
+      if (chessState.stepIdx >= CHESS_STEPS.length) {
+        c.save();
+        c.fillStyle = 'rgba(42, 24, 10, 0.88)';
+        c.strokeStyle = '#f5c75d';
+        c.lineWidth = 2;
+        roundRect(c, W / 2 - 96, 178, 192, 44, 22);
+        c.fill(); c.stroke();
+        c.fillStyle = '#ffe99a';
+        c.font = '900 22px "DFKai-SB", "BiauKai", serif';
+        c.fillText('絕殺將軍！紅方勝', W / 2, 201);
+        c.restore();
+      }
+
+      // Third-person spectator side labels
+      c.fillStyle = 'rgba(255, 232, 180, 0.9)';
+      c.font = 'bold 15px "Noto Sans TC", sans-serif';
+      c.fillText('黑方對手', 92, 82);
+      c.fillText('紅方小女孩', W - 92, 318);
+      c.font = '13px "Noto Sans TC", sans-serif';
+      c.fillStyle = 'rgba(255, 232, 180, 0.65)';
+      c.fillText('正規 9×10 棋盤', 92, 106);
+      c.fillText('車馬絕殺殘局', W - 92, 342);
+      c.font = '32px sans-serif';
+      c.fillText('♟️', 92, 148);
+      c.fillText('👧', W - 92, 272);
+    }
+
+    else if (currentRealm === 'greenhouse') {
+      // Three distinct ecological zones inside a sunlit glasshouse
+      const g1 = c.createLinearGradient(0, 0, 0, H);
+      g1.addColorStop(0, '#c7ecdc'); g1.addColorStop(0.65, '#f2e8c9'); g1.addColorStop(1, '#a9845a');
+      c.fillStyle = g1; c.fillRect(0, 0, W, H);
+
+      // Glass dome arches
+      c.strokeStyle = 'rgba(255,255,255,0.6)'; c.lineWidth = 6;
+      for (let x = 260; x < W; x += 260) {
+        c.beginPath(); c.moveTo(x, 0); c.lineTo(x, H); c.stroke();
+      }
+      // Subtle floor patches for 3 habitats
+      c.fillStyle = 'rgba(222, 180, 102, 0.55)'; roundRect(c, 50, 290, 220, 75, 24); c.fill();
+      c.fillStyle = 'rgba(130, 102, 72, 0.35)'; roundRect(c, 280, 290, 220, 75, 24); c.fill();
+      c.fillStyle = 'rgba(92, 184, 212, 0.42)'; roundRect(c, 510, 290, 220, 75, 24); c.fill();
+
+      // 1. Cactus
+      const drawSelHalo = (px, py, id) => {
+        const done = plantObserved.has(id);
+        const pulse = 0.5 + 0.5 * Math.sin(t * 3.5);
+        c.strokeStyle = done ? '#2e8b57' : (activePlantId === id ? '#f5b82e' : `rgba(255,215,90,${0.45 + pulse * 0.45})`);
+        c.lineWidth = 4; c.beginPath(); c.arc(px, py, 74 + pulse * 5, 0, Math.PI * 2); c.stroke();
+      };
+      drawSelHalo(160, 220, 'cactus');
+      c.fillStyle = '#c46a3c'; roundRect(c, 125, 268, 70, 48, 8); c.fill();
+      c.fillStyle = '#2d8a4e';
+      roundRect(c, 142, 150, 36, 122, 18); c.fill();
+      roundRect(c, 108, 186, 36, 22, 11); c.fill(); roundRect(c, 108, 158, 22, 46, 11); c.fill();
+      roundRect(c, 174, 200, 36, 22, 11); c.fill(); roundRect(c, 188, 168, 22, 48, 11); c.fill();
+      c.fillStyle = '#f48fb1'; c.beginPath(); c.arc(160, 146, 12, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#ffe082'; c.beginPath(); c.arc(160, 146, 5, 0, Math.PI * 2); c.fill();
+
+      // 2. Deciduous Autumn Tree
+      drawSelHalo(390, 220, 'deciduous');
+      c.fillStyle = '#6d4728'; roundRect(c, 376, 200, 28, 114, 6); c.fill();
+      c.fillStyle = '#d97828'; c.beginPath(); c.arc(390, 175, 48, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#e8a838'; c.beginPath(); c.arc(365, 190, 32, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#c44d2a'; c.beginPath(); c.arc(420, 192, 30, 0, Math.PI * 2); c.fill();
+      for (let i = 0; i < 6; i++) {
+        const lx = 345 + i * 18 + Math.sin(t * 2 + i) * 5;
+        const ly = 260 + ((t * 28 + i * 32) % 58);
+        c.fillStyle = i % 2 === 0 ? '#d97828' : '#e5a938';
+        c.beginPath(); c.ellipse(lx, ly, 7, 4, t + i, 0, Math.PI * 2); c.fill();
+      }
+
+      // 3. Coconut Palm
+      drawSelHalo(620, 220, 'coconut');
+      c.strokeStyle = '#7d5533'; c.lineWidth = 18; c.lineCap = 'round';
+      c.beginPath(); c.moveTo(620, 314); c.quadraticCurveTo(640, 235, 616, 170); c.stroke();
+      [-2.5, -1.8, -1.1, -0.4, 0.25].forEach((a, idx) => {
+        c.save(); c.translate(616, 170); c.rotate(a + Math.sin(t * 1.5 + idx) * 0.05);
+        c.fillStyle = idx % 2 === 0 ? '#2f8a57' : '#3ea86d';
+        c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(42, -20, 82, 10); c.quadraticCurveTo(36, 8, 0, 0); c.fill();
+        c.restore();
+      });
+      c.fillStyle = '#6c4223';
+      c.beginPath(); c.arc(608, 180, 9, 0, Math.PI * 2); c.fill();
+      c.beginPath(); c.arc(624, 182, 9, 0, Math.PI * 2); c.fill();
+
+      // Labels
+      c.font = 'bold 17px "Noto Sans TC", sans-serif'; c.textAlign = 'center';
+      PLANTS.forEach(p => {
+        const done = plantObserved.has(p.id);
+        c.fillStyle = done ? '#1e6e42' : '#4a3118';
+        c.fillText(`${done ? '✅ ' : ''}${p.name}`, p.x, 344);
+      });
+    }
+
+    else if (currentRealm === 'boxing') {
+      // Update crosshair by keyboard / joystick
+      const spd = 340;
+      let dx = 0, dy = 0;
+      if (keys.has('ArrowLeft') || keys.has('KeyA')) dx -= 1;
+      if (keys.has('ArrowRight') || keys.has('KeyD')) dx += 1;
+      if (keys.has('ArrowUp') || keys.has('KeyW')) dy -= 1;
+      if (keys.has('ArrowDown') || keys.has('KeyS')) dy += 1;
+      if (dx || dy) {
+        const l = Math.hypot(dx, dy);
+        boxingState.cx = Math.max(40, Math.min(W - 40, boxingState.cx + (dx / l) * spd * dt));
+        boxingState.cy = Math.max(40, Math.min(H - 40, boxingState.cy + (dy / l) * spd * dt));
+      }
+
+      // Move target ring smoothly
+      boxingState.tPhase += dt * (1.35 + boxingState.hits * 0.14);
+      boxingState.tx = 390 + Math.sin(boxingState.tPhase) * 185;
+      boxingState.ty = 195 + Math.cos(boxingState.tPhase * 1.35) * 72;
+      boxingState.bagRecoil = Math.max(0, boxingState.bagRecoil - dt * 4);
+      boxingState.flash = Math.max(0, boxingState.flash - dt * 3);
+      boxingState.hitTextTimer = Math.max(0, boxingState.hitTextTimer - dt);
+
+      // Ring backdrop
+      const bg = c.createRadialGradient(W / 2, 120, 40, W / 2, 220, 460);
+      bg.addColorStop(0, '#5a3228'); bg.addColorStop(1, '#1f1210');
+      c.fillStyle = bg; c.fillRect(0, 0, W, H);
+      // Ropes
+      c.strokeStyle = 'rgba(240, 220, 200, 0.35)'; c.lineWidth = 4;
+      [110, 175, 240].forEach(ry => { c.beginPath(); c.moveTo(0, ry); c.lineTo(W, ry); c.stroke(); });
+      // Canvas mat
+      c.fillStyle = '#3c4a6b'; c.fillRect(0, 310, W, 90);
+
+      // Heavy bag following target
+      const recoilX = boxingState.bagRecoil * 18 * Math.sin(t * 45);
+      c.save(); c.translate(boxingState.tx + recoilX, boxingState.ty);
+      c.strokeStyle = '#c8ccd2'; c.lineWidth = 4;
+      c.beginPath(); c.moveTo(0, -195); c.lineTo(0, -68); c.stroke();
+      const bgd = c.createLinearGradient(-44, 0, 44, 0);
+      bgd.addColorStop(0, '#7c1d16'); bgd.addColorStop(0.4, '#d94538'); bgd.addColorStop(1, '#68150f');
+      c.fillStyle = bgd; roundRect(c, -44, -68, 88, 150, 28); c.fill();
+      c.fillStyle = '#241a16'; c.fillRect(-44, -50, 88, 12); c.fillRect(-44, 52, 88, 12);
+
+      // Glowing bullseye target
+      c.strokeStyle = '#ffe582'; c.lineWidth = 4;
+      c.beginPath(); c.arc(0, 0, 36, 0, Math.PI * 2); c.stroke();
+      c.strokeStyle = '#ffffff'; c.lineWidth = 3;
+      c.beginPath(); c.arc(0, 0, 20, 0, Math.PI * 2); c.stroke();
+      c.fillStyle = '#ffdf6b'; c.beginPath(); c.arc(0, 0, 8, 0, Math.PI * 2); c.fill();
+      c.restore();
+
+      // Impact sparks
+      for (let i = boxingState.sparks.length - 1; i >= 0; i--) {
+        const s = boxingState.sparks[i]; s.life -= dt; s.x += s.vx * dt; s.y += s.vy * dt;
+        c.globalAlpha = Math.max(0, s.life * 1.8);
+        c.fillStyle = '#ffe27a'; c.beginPath(); c.arc(s.x, s.y, 4.5, 0, Math.PI * 2); c.fill();
+        if (s.life <= 0) boxingState.sparks.splice(i, 1);
+      }
+      c.globalAlpha = 1;
+
+      // Crosshair
+      c.save(); c.translate(boxingState.cx, boxingState.cy);
+      c.strokeStyle = '#7cf7e0'; c.lineWidth = 3;
+      c.beginPath(); c.arc(0, 0, 26, 0, Math.PI * 2); c.stroke();
+      c.beginPath(); c.moveTo(-36, 0); c.lineTo(-14, 0); c.moveTo(14, 0); c.lineTo(36, 0);
+      c.moveTo(0, -36); c.lineTo(0, -14); c.moveTo(0, 14); c.lineTo(0, 36); c.stroke();
+      c.fillStyle = '#ff5947'; c.beginPath(); c.arc(0, 0, 4, 0, Math.PI * 2); c.fill();
+      c.restore();
+
+      if (boxingState.hitTextTimer > 0) {
+        c.fillStyle = '#ffe995'; c.font = '900 32px "Noto Sans TC", sans-serif'; c.textAlign = 'center';
+        c.fillText(boxingState.hitText, W / 2, 68);
+      }
+      if (boxingState.flash > 0) {
+        c.fillStyle = `rgba(255, 224, 150, ${boxingState.flash * 0.11})`; c.fillRect(0, 0, W, H);
+      }
+    }
+
+    else if (currentRealm === 'anvil') {
+      anvilState.hammerAnim = Math.max(0, anvilState.hammerAnim - dt * 2.4);
+      anvilState.flash = Math.max(0, anvilState.flash - dt * 2.2);
+
+      // Warm blacksmith forge interior
+      const fg = c.createRadialGradient(390, 220, 30, 390, 220, 450);
+      fg.addColorStop(0, '#6e2c14'); fg.addColorStop(0.55, '#33170d'); fg.addColorStop(1, '#160b07');
+      c.fillStyle = fg; c.fillRect(0, 0, W, H);
+
+      // Glowing hearth coals behind anvil
+      const coalPulse = 0.75 + 0.25 * Math.sin(t * 4);
+      const cg = c.createRadialGradient(390, 240, 20, 390, 240, 190);
+      cg.addColorStop(0, `rgba(255, 160, 45, ${0.48 * coalPulse + anvilState.flash * 0.25})`);
+      cg.addColorStop(1, 'rgba(255, 90, 20, 0)');
+      c.fillStyle = cg; c.beginPath(); c.arc(390, 240, 190, 0, Math.PI * 2); c.fill();
+
+      // Anvil pedestal & black forged anvil
+      c.fillStyle = '#4a2e18'; roundRect(c, 300, 300, 180, 90, 10); c.fill();
+      c.fillStyle = '#25282e'; roundRect(c, 315, 286, 150, 22, 6); c.fill();
+      c.fillRect(355, 258, 70, 32);
+      const ag = c.createLinearGradient(250, 232, 510, 260);
+      ag.addColorStop(0, '#636a78'); ag.addColorStop(0.5, '#343942'); ag.addColorStop(1, '#1c1f24');
+      c.fillStyle = ag;
+      c.beginPath();
+      c.moveTo(245, 244); c.quadraticCurveTo(310, 230, 345, 234);
+      c.lineTo(500, 234); c.lineTo(500, 260); c.lineTo(340, 260);
+      c.quadraticCurveTo(300, 256, 245, 244); c.closePath(); c.fill();
+
+      // Red-hot glowing iron ingot on anvil
+      const glowLvl = 0.72 + (anvilState.strikes / anvilState.goal) * 0.28 + anvilState.flash * 0.2;
+      c.fillStyle = `rgb(255, ${Math.min(240, Math.round(115 + glowLvl * 70))}, ${Math.round(35 + glowLvl * 40)})`;
+      roundRect(c, 345, 218, 90, 20, 6); c.fill();
+
+      // Swinging forging hammer
+      const swingAngle = anvilState.hammerAnim > 0
+        ? -0.95 + Math.sin(anvilState.hammerAnim * Math.PI) * 1.15
+        : -0.78 + Math.sin(t * 2.2) * 0.06;
+      c.save(); c.translate(510, 175); c.rotate(swingAngle);
+      c.fillStyle = '#8b5a2b'; roundRect(c, -135, -7, 150, 14, 6); c.fill();
+      c.fillStyle = '#3b4049'; roundRect(c, -155, -28, 38, 56, 6); c.fill();
+      c.strokeStyle = '#9aa3b2'; c.lineWidth = 2; c.stroke();
+      c.restore();
+
+      // Sparks bouncing off anvil!
+      for (let i = anvilState.sparks.length - 1; i >= 0; i--) {
+        const s = anvilState.sparks[i];
+        s.life -= dt; s.x += s.vx * dt; s.y += s.vy * dt; s.vy += 320 * dt;
+        c.globalAlpha = Math.max(0, s.life);
+        c.fillStyle = s.hue; c.beginPath(); c.arc(s.x, s.y, s.r, 0, Math.PI * 2); c.fill();
+        if (s.life <= 0) anvilState.sparks.splice(i, 1);
+      }
+      c.globalAlpha = 1;
+
+      if (anvilState.strikes >= anvilState.goal) {
+        c.fillStyle = '#ffe99a'; c.font = 'bold 24px "DFKai-SB", "BiauKai", serif'; c.textAlign = 'center';
+        c.fillText('「生命如鍛造的鐵塊，愈被敲打，愈能發出火花。」— 伽利略', W / 2, 74);
+      }
+    }
+  }
+
+  /* =========================================================
+     13. TAIWAN COMPETITION-GRADE CERTIFICATE (HTML5 Canvas)
+  ========================================================= */
+  function formatRocDate(dateObj) {
+    const rocYear = dateObj.getFullYear() - 1911;
+    const month = String(dateObj.getMonth() + 1).padStart(2, '0');
+    const day = String(dateObj.getDate()).padStart(2, '0');
+    return `中華民國 ${rocYear} 年 ${month} 月 ${day} 日`;
+  }
+
+  function drawCornerOrnament(c, x, y, rot) {
+    c.save(); c.translate(x, y); c.rotate(rot);
+    c.strokeStyle = '#c5922e'; c.lineWidth = 4;
+    c.beginPath(); c.moveTo(0, 56); c.lineTo(0, 0); c.lineTo(56, 0); c.stroke();
+    c.lineWidth = 2; c.beginPath(); c.moveTo(12, 42); c.quadraticCurveTo(12, 12, 42, 12); c.stroke();
+    c.fillStyle = '#e6ba54';
+    c.beginPath(); c.moveTo(18, 8); c.lineTo(28, 18); c.lineTo(18, 28); c.lineTo(8, 18); c.closePath();
+    c.fill(); c.strokeStyle = '#996a16'; c.lineWidth = 1.5; c.stroke();
+    c.restore();
+  }
+
+  function renderCertificate(studentName) {
+    const c = certCanvas.getContext('2d');
+    const W = certCanvas.width, H = certCanvas.height;
+    const name = (studentName || '').trim() || '勇敢的小小讀者';
+
+    const bg = c.createRadialGradient(W / 2, H / 2, 120, W / 2, H / 2, W * 0.65);
+    bg.addColorStop(0, '#fffdf5'); bg.addColorStop(0.7, '#faf3e0'); bg.addColorStop(1, '#f0e4c6');
+    c.fillStyle = bg; c.fillRect(0, 0, W, H);
+
+    c.strokeStyle = 'rgba(196, 152, 66, 0.06)'; c.lineWidth = 2;
+    for (let i = -H; i < W + H; i += 28) { c.beginPath(); c.moveTo(i, 0); c.lineTo(i + H * 0.6, H); c.stroke(); }
+
+    c.save(); c.translate(W / 2, H / 2 + 20);
+    c.strokeStyle = 'rgba(205, 160, 72, 0.12)'; c.lineWidth = 6; c.beginPath(); c.arc(0, 0, 210, 0, Math.PI * 2); c.stroke();
+    c.lineWidth = 2; c.beginPath(); c.arc(0, 0, 185, 0, Math.PI * 2); c.stroke();
+    c.fillStyle = 'rgba(205, 160, 72, 0.08)'; c.font = 'bold 170px "DFKai-SB", "BiauKai", "Kaiti TC", serif';
+    c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('勇', 0, 8); c.restore();
+
+    c.strokeStyle = '#b98624'; c.lineWidth = 10; c.strokeRect(42, 42, W - 84, H - 84);
+    c.strokeStyle = '#e7be62'; c.lineWidth = 3; c.strokeRect(58, 58, W - 116, H - 116);
+    c.strokeStyle = '#c5922e'; c.lineWidth = 4; c.strokeRect(72, 72, W - 144, H - 144);
+
+    c.fillStyle = '#d4a13c';
+    for (let x = 140; x <= W - 140; x += 64) {
+      c.beginPath(); c.arc(x, 65, 3, 0, Math.PI * 2); c.fill();
+      c.beginPath(); c.arc(x, H - 65, 3, 0, Math.PI * 2); c.fill();
+    }
+
+    drawCornerOrnament(c, 84, 84, 0);
+    drawCornerOrnament(c, W - 84, 84, Math.PI / 2);
+    drawCornerOrnament(c, W - 84, H - 84, Math.PI);
+    drawCornerOrnament(c, 84, H - 84, -Math.PI / 2);
+
+    c.fillStyle = '#c5922e'; c.font = 'bold 28px "Noto Serif TC", "Microsoft JhengHei", serif';
+    c.textAlign = 'center'; c.fillText('✦  時光勇氣展覽館  ✦', W / 2, 152);
+    c.fillStyle = '#7c4d0f'; c.font = '900 92px "DFKai-SB", "BiauKai", "Kaiti TC", serif';
+    c.fillText('榮 譽 獎 狀', W / 2, 258);
+    c.fillStyle = '#a06a1a'; c.font = 'bold 34px "Noto Sans TC", "Microsoft JhengHei", sans-serif';
+    c.fillText('《在挫折中成長》閱讀解謎密室逃脫', W / 2, 326);
+
+    c.strokeStyle = '#d4a13c'; c.lineWidth = 3;
+    c.beginPath(); c.moveTo(W / 2 - 260, 360); c.lineTo(W / 2 + 260, 360); c.stroke();
+    c.fillStyle = '#d4a13c';
+    c.beginPath(); c.moveTo(W / 2, 348); c.lineTo(W / 2 + 12, 360); c.lineTo(W / 2, 372); c.lineTo(W / 2 - 12, 360); c.closePath(); c.fill();
+
+    c.fillStyle = '#2d1c0c'; c.font = '900 62px "DFKai-SB", "BiauKai", "Microsoft JhengHei", serif';
+    c.fillText(name, W / 2, 456);
+    const nw = Math.max(280, c.measureText(name).width + 64);
+    c.strokeStyle = '#c5922e'; c.lineWidth = 3;
+    c.beginPath(); c.moveTo(W / 2 - nw / 2, 488); c.lineTo(W / 2 + nw / 2, 488); c.stroke();
+
+    c.fillStyle = '#3c2916'; c.font = 'bold 32px "Noto Sans TC", "Microsoft JhengHei", sans-serif';
+    c.fillText('完成全部十道跨故事推論挑戰，集滿勇氣拼圖，', W / 2, 562);
+    c.fillText('特頒此狀，以資鼓勵。', W / 2, 614);
+
+    const rx = W / 2, ry = 692, rw = 460, rh = 62;
+    const ribGrad = c.createLinearGradient(rx - rw / 2, ry, rx + rw / 2, ry);
+    ribGrad.addColorStop(0, '#c08722'); ribGrad.addColorStop(0.5, '#f0c55b'); ribGrad.addColorStop(1, '#c08722');
+    c.fillStyle = ribGrad; roundRect(c, rx - rw / 2, ry - rh / 2, rw, rh, 31); c.fill();
+    c.strokeStyle = '#8b5e12'; c.lineWidth = 2.5; c.stroke();
+    c.fillStyle = '#3d2206'; c.font = '900 32px "Noto Sans TC", "Microsoft JhengHei", sans-serif';
+    c.fillText('🏅 小小閱讀偵探大師', rx, ry + 2);
+
+    c.fillStyle = '#4f3518'; c.font = 'bold 28px "DFKai-SB", "BiauKai", "Microsoft JhengHei", serif';
+    c.textAlign = 'center'; c.fillText(formatRocDate(new Date()), W / 2, 850);
+    c.textAlign = 'left'; c.fillStyle = '#4a3117'; c.font = 'bold 27px "DFKai-SB", "BiauKai", "Microsoft JhengHei", serif';
+    c.fillText('指導單位：國語文領域教學團隊', 140, 810);
+
+    c.save(); c.translate(W - 230, 804); c.rotate(-0.14);
+    c.strokeStyle = 'rgba(190, 38, 30, 0.9)'; c.lineWidth = 7; c.beginPath(); c.arc(0, 0, 74, 0, Math.PI * 2); c.stroke();
+    c.lineWidth = 2.5; c.beginPath(); c.arc(0, 0, 62, 0, Math.PI * 2); c.stroke();
+    c.fillStyle = 'rgba(190, 38, 30, 0.9)'; c.font = '900 32px "DFKai-SB", "BiauKai", "Kaiti TC", serif';
+    c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillText('解謎', 0, -18); c.fillText('認證', 0, 20);
+    c.restore();
+  }
+
+  /* =========================================================
+     13b. EYE-SAFE GENTLE FIREWORKS (Soft pastel bursts, no bright flashes)
+  ========================================================= */
+  const fwCanvas = document.getElementById('fireworksCanvas');
+  const fwCtx = fwCanvas.getContext('2d');
+  let fwActive = false;
+  let fwRaf = null;
+  let fwTimer = 0;
+  let fwRockets = [];
+  let fwSparks = [];
+  const FW_PALETTES = [
+    ['#f6c97a', '#f2a65a', '#ffe3a8'],
+    ['#f29cb8', '#e57a9d', '#ffd1e0'],
+    ['#7cd8c6', '#4eb8a6', '#c6f7ed'],
+    ['#9ec5f8', '#78a8e8', '#d4e8ff'],
+    ['#c9a7f2', '#a882db', '#e8d9ff']
+  ];
+
+  function resizeFireworks() {
+    fwCanvas.width = window.innerWidth;
+    fwCanvas.height = window.innerHeight;
+  }
+  window.addEventListener('resize', resizeFireworks);
+
+  function launchSoftFirework() {
+    const W = fwCanvas.width, H = fwCanvas.height;
+    // Launch along left/right/top margins so certificate remains easy to read
+    const lane = Math.random();
+    const x = lane < 0.42
+      ? W * (0.06 + Math.random() * 0.22)
+      : (lane > 0.58 ? W * (0.72 + Math.random() * 0.22) : W * (0.28 + Math.random() * 0.44));
+    const targetY = H * (0.12 + Math.random() * 0.34);
+    const palette = FW_PALETTES[Math.floor(Math.random() * FW_PALETTES.length)];
+    fwRockets.push({
+      x, y: H + 12,
+      vx: (Math.random() - 0.5) * 28,
+      vy: -(360 + Math.random() * 140),
+      targetY, palette
+    });
+  }
+
+  function stepFireworks() {
+    if (!fwActive) return;
+    const W = fwCanvas.width, H = fwCanvas.height;
+    fwCtx.clearRect(0, 0, W, H);
+
+    fwTimer -= 0.016;
+    if (fwTimer <= 0) {
+      launchSoftFirework();
+      fwTimer = 0.72 + Math.random() * 0.65;
+    }
+
+    for (let i = fwRockets.length - 1; i >= 0; i--) {
+      const r = fwRockets[i];
+      r.x += r.vx * 0.016;
+      r.y += r.vy * 0.016;
+      r.vy += 110 * 0.016;
+      fwCtx.globalAlpha = 0.72;
+      fwCtx.fillStyle = r.palette[0];
+      fwCtx.beginPath(); fwCtx.arc(r.x, r.y, 3, 0, Math.PI * 2); fwCtx.fill();
+
+      if (r.y <= r.targetY || r.vy >= -25) {
+        const count = 28;
+        for (let k = 0; k < count; k++) {
+          const a = (Math.PI * 2 * k) / count + (Math.random() - 0.5) * 0.2;
+          const spd = 55 + Math.random() * 115;
+          fwSparks.push({
+            x: r.x, y: r.y,
+            vx: Math.cos(a) * spd,
+            vy: Math.sin(a) * spd,
+            r: 2.2 + Math.random() * 2.2,
+            color: r.palette[k % r.palette.length],
+            life: 1.0,
+            decay: 0.42 + Math.random() * 0.28
+          });
+        }
+        // Soft subtle warm ring (no bright flash)
+        fwSparks.push({ x: r.x, y: r.y, vx: 0, vy: 0, r: 8, color: r.palette[2], life: 0.38, decay: 0.9, ring: true });
+        fwRockets.splice(i, 1);
+      }
+    }
+
+    for (let i = fwSparks.length - 1; i >= 0; i--) {
+      const s = fwSparks[i];
+      s.life -= s.decay * 0.016;
+      if (s.life <= 0) { fwSparks.splice(i, 1); continue; }
+      if (s.ring) {
+        s.r += 70 * 0.016;
+        fwCtx.globalAlpha = Math.max(0, s.life * 0.32);
+        fwCtx.strokeStyle = s.color;
+        fwCtx.lineWidth = 2;
+        fwCtx.beginPath(); fwCtx.arc(s.x, s.y, s.r, 0, Math.PI * 2); fwCtx.stroke();
+      } else {
+        s.x += s.vx * 0.016;
+        s.y += s.vy * 0.016;
+        s.vx *= 0.985;
+        s.vy = s.vy * 0.985 + 62 * 0.016;
+        fwCtx.globalAlpha = Math.max(0, s.life * 0.72);
+        fwCtx.fillStyle = s.color;
+        fwCtx.beginPath(); fwCtx.arc(s.x, s.y, s.r, 0, Math.PI * 2); fwCtx.fill();
+      }
+    }
+    fwCtx.globalAlpha = 1;
+    fwRaf = requestAnimationFrame(stepFireworks);
+  }
+
+  function startFireworks() {
+    resizeFireworks();
+    fwActive = true;
+    fwRockets = [];
+    fwSparks = [];
+    fwTimer = 0.08;
+    if (fwRaf) cancelAnimationFrame(fwRaf);
+    stepFireworks();
+  }
+
+  function stopFireworks() {
+    fwActive = false;
+    if (fwRaf) { cancelAnimationFrame(fwRaf); fwRaf = null; }
+    fwCtx.clearRect(0, 0, fwCanvas.width, fwCanvas.height);
+  }
+
+  function openCertificateModal() {
+    modalOpen = true;
+    renderCertificate(studentNameInput.value);
+    certOverlay.classList.remove('hidden');
+    startFireworks();
+  }
+
+  studentNameInput.addEventListener('input', () => renderCertificate(studentNameInput.value));
+  document.getElementById('downloadCertBtn').addEventListener('click', () => {
+    sfx.unlock(); sfx.gainItem();
+    const safeName = (studentNameInput.value || '學生').trim().replace(/[\\/:*?"<>|]/g, '_');
+    renderCertificate(studentNameInput.value);
+    const link = document.createElement('a');
+    link.download = `在挫折中成長_榮譽獎狀_${safeName}.png`;
+    link.href = certCanvas.toDataURL('image/png');
+    document.body.appendChild(link); link.click(); link.remove();
+    showToast('📥 榮譽獎狀已匯出下載！', 2400);
+  });
+  document.getElementById('backToHallBtn').addEventListener('click', () => { stopFireworks(); certOverlay.classList.add('hidden'); modalOpen = false; });
+  document.getElementById('replayBtn').addEventListener('click', () => { stopFireworks(); certOverlay.classList.add('hidden'); modalOpen = false; initGame(true); });
+
+  /* =========================================================
+     14. INPUT HANDLERS
+  ========================================================= */
+  window.addEventListener('keydown', (e) => {
+    if (document.activeElement === studentNameInput) return;
+    if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
+    keys.add(e.code);
+
+    if (currentRealm === 'boxing' && (e.code === 'Space' || e.code === 'Enter')) {
+      triggerPunch(); return;
+    }
+    if (currentRealm === 'anvil' && (e.code === 'Space' || e.code === 'Enter')) {
+      triggerForgeStrike(); return;
+    }
+    if (e.code === 'Escape') {
+      if (currentRealm) { closeRealm(); return; }
+      if (modalOpen && !questionOverlay.classList.contains('hidden')) { closeQuestion(); return; }
+    }
+    if ((e.code === 'Space' || e.code === 'Enter' || e.code === 'KeyE') && started && !modalOpen) {
+      if (nearObjectId) openQuestion(nearObjectId);
+      else if (nearPortalId) openRealm(nearPortalId);
+    }
+  });
+
+  window.addEventListener('keyup', (e) => keys.delete(e.code));
+
+  interactBtn.addEventListener('click', () => {
+    if (!started || modalOpen) return;
+    if (nearObjectId) openQuestion(nearObjectId);
+    else if (nearPortalId) openRealm(nearPortalId);
+  });
+
+  // Tap/Click exhibit or obstacle portal directly on main canvas
+  canvas.addEventListener('pointerdown', (e) => {
+    if (!started || modalOpen) return;
+    sfx.unlock();
+    const rect = canvas.getBoundingClientRect();
+    const wx = ((e.clientX - rect.left) / rect.width) * WORLD_W;
+    const wy = ((e.clientY - rect.top) / rect.height) * WORLD_H;
+
+    for (const it of items) {
+      if (it.solved) continue;
+      if (Math.hypot(wx - it.x, wy - it.y) <= 36) {
+        if (Math.hypot(player.x - it.x, player.y - it.y) <= 135) openQuestion(it.q.id);
+        else showToast(`靠近「${it.q.itemName}」就能開啟解謎喔！`, 1900);
+        return;
+      }
+    }
+
+    for (const o of OBSTACLES) {
+      if (wx >= o.x && wx <= o.x + o.w && wy >= o.y && wy <= o.y + o.h) {
+        if (distToRect(player.x, player.y, o) <= 68 || nearPortalId === o.id) {
+          openRealm(o.id);
+        } else {
+          showToast(`請走到「${o.label}」附近，等燈亮了再進入體驗喔！`, 2100);
+        }
+        return;
+      }
+    }
+  });
+
+  // Virtual 8-direction Joystick
+  const joyBase = document.getElementById('joyBase');
+  const joyKnob = document.getElementById('joyKnob');
+  let activePointerId = null;
+  const MAX_JOY_R = 36;
+
+  function updateJoystick(clientX, clientY) {
+    const rect = joyBase.getBoundingClientRect();
+    let dx = clientX - (rect.left + rect.width / 2);
+    let dy = clientY - (rect.top + rect.height / 2);
+    const dist = Math.hypot(dx, dy);
+    if (dist > MAX_JOY_R) { dx = (dx / dist) * MAX_JOY_R; dy = (dy / dist) * MAX_JOY_R; }
+    joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+    joyVec.x = dx / MAX_JOY_R; joyVec.y = dy / MAX_JOY_R; joyVec.active = true;
+  }
+
+  function resetJoystick() {
+    joyVec.x = 0; joyVec.y = 0; joyVec.active = false; activePointerId = null;
+    joyKnob.style.transform = 'translate(0px, 0px)';
+  }
+
+  joyBase.addEventListener('pointerdown', (e) => {
+    e.preventDefault(); sfx.unlock(); activePointerId = e.pointerId;
+    joyBase.setPointerCapture(e.pointerId); updateJoystick(e.clientX, e.clientY);
+  });
+  joyBase.addEventListener('pointermove', (e) => { if (e.pointerId === activePointerId) updateJoystick(e.clientX, e.clientY); });
+  joyBase.addEventListener('pointerup', (e) => { if (e.pointerId === activePointerId) resetJoystick(); });
+  joyBase.addEventListener('pointercancel', (e) => { if (e.pointerId === activePointerId) resetJoystick(); });
+
+  // Top HUD Audio & Reset Buttons
+  const bgmBtn = document.getElementById('bgmBtn');
+  bgmBtn.addEventListener('click', () => {
+    sfx.unlock();
+    sfx.bgmEnabled = !sfx.bgmEnabled;
+    bgmBtn.classList.toggle('off', !sfx.bgmEnabled);
+    showToast(sfx.bgmEnabled ? '🎵 背景音樂已開啟' : '🎵 背景音樂已關閉', 1400);
+  });
+
+  const muteBtn = document.getElementById('muteBtn');
+  muteBtn.addEventListener('click', () => {
+    sfx.unlock();
+    sfx.muted = !sfx.muted;
+    muteBtn.textContent = sfx.muted ? '🔇' : '🔊';
+    showToast(sfx.muted ? '🔇 全部音效已靜音' : '🔊 音效已開啟', 1400);
+  });
+
+  document.getElementById('resetBtn').addEventListener('click', () => {
+    sfx.unlock(); sfx.openModal();
+    if (confirm('確定要重新洗牌並從頭開始挑戰嗎？')) {
+      stopFireworks();
+      certOverlay.classList.add('hidden');
+      questionOverlay.classList.add('hidden');
+      realmOverlay.classList.add('hidden');
+      currentRealm = null; modalOpen = false; sfx.setMode('hall');
+      initGame(true);
+    }
+  });
+
+  document.getElementById('startBtn').addEventListener('click', () => {
+    sfx.unlock();
+    sfx.correct();
+    startOverlay.classList.add('hidden');
+    started = true;
+    showToast('🏮 探索 10 件展品解謎，也可以點擊四大角落「進入異世界」喔！', 3400);
+  });
+
+  /* =========================================================
+     15. BOOTSTRAP
+  ========================================================= */
+  resizeCanvas();
+  buildMuseumBackground();
+  initDust();
+  initGame(false);
+  requestAnimationFrame(renderFrame);
+})();
+</script>
+</body>
+</html>
